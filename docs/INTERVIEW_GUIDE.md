@@ -1,6 +1,6 @@
 # Interview Guide — Evidence-backed V1.1.0
 
-Present this as a personal synthetic project, not commercial trading employment. PostgreSQL 16.15 ran on ARM64 Docker. The current suite passed 28 tests, 0 failed/skipped; CI also passed frontend unit tests, production build and Playwright E2E. Fifteen core operational incidents have PostgreSQL-backed checks. The database contains 1,000,002 synthetic trades. The incremental warehouse loaded them in 20 atomic batches; stored transaction durations sum to 16.269868 seconds, and independent source/fact row, quantity and cent-rounded value controls match exactly. See `docs/warehouse/postgres16_arm64_incremental_trade_etl.json` for assumptions and resource samples.
+Present this as a personal synthetic project, not commercial trading employment. PostgreSQL 16.15 ran on ARM64 Docker. Stable v1.1.0 passed 28 backend tests and CI's frontend unit/build/Playwright checks; post-release `main` passes 29 backend tests with the new payment/bank reconciliation test. Fifteen core operational incidents have PostgreSQL-backed checks. The database contains 1,000,002 synthetic trades. The incremental warehouse loaded them in 20 atomic batches; stored transaction durations sum to 16.269868 seconds, and independent source/fact row, quantity and cent-rounded value controls match exactly. See `docs/warehouse/postgres16_arm64_incremental_trade_etl.json` for assumptions and resource samples.
 
 ## Inventory aggregation fan-out
 **Situation:** receipt and issue movements for one location/product multiplied each other in a raw join. **Task:** explain an overstated position. **Actions:** run the incorrect join; preaggregate each movement type; compare totals; preserve the test. **Result:** `test_inc_002_fanout_join_is_wrong_and_preaggregation_is_right` confirms naive totals exceed corrected values. **Evidence:** `sql/diagnostics/002_incident_library.sql`, `backend/tests/test_incident_verification.py`. Explanation: the join forms pairwise combinations before SUM; DISTINCT cannot undo multiplied arithmetic.
@@ -47,6 +47,10 @@ A contract correction may be effective in the past but only recorded later. The 
 ### Transaction safety
 
 “For inventory, two independent connections attempted to reserve seven units from a ten-unit position; the row lock let only one reservation succeed. The other transaction re-read the position after waiting and could not oversubscribe it. The ledger similarly rejects an unbalanced draft before posting and corrects a posted entry with a compensating reversal. For any multi-step workflow I keep the decision and writes in one transaction, validate the invariant after locking, and verify rollback leaves no partial state.”
+
+### Invoice, payment and bank reconciliation
+
+“The post-release reconciliation is intentionally conservative. A unique external reference plus equal amount and currency is confirmed; a reference-linked amount or currency difference is a candidate, while missing counterparts and same-currency overpayments stay unresolved. I never sum amounts across currencies, and the control total counts evidence rows rather than money. The regression also proves the run requires REPEATABLE READ and that a repeated run reference does not add duplicate evidence. Split/combined payments and fuzzy timing or amount matching are still open.”
 
 ### Business stakeholder communication
 

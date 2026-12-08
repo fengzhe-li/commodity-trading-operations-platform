@@ -151,3 +151,59 @@ def test_incremental_trade_warehouse_batch_is_atomic_and_watermarked(conn):
     assert conn.execute("""select count(*) from warehouse.fact_trade f
         join warehouse.dim_product d on d.product_key=f.product_key
         where f.trade_id=any(%s) and d.name=%s and d.is_current""",(trade_ids,revised_name)).fetchone()[0]==4
+
+def test_invoice_payment_bank_reconciliation_preserves_discrepancies(conn):
+    wrong_isolation=psycopg.connect(os.environ['TEST_DATABASE_URL'].replace('postgresql+psycopg://','postgresql://',1))
+    try:
+        with pytest.raises(psycopg.errors.ActiveSqlTransaction):
+            wrong_isolation.execute('select reconciliation.run_payment_bank_checks(%s)',('WRONG-ISOLATION-'+uuid.uuid4().hex,))
+    finally:
+        wrong_isolation.rollback()
+        wrong_isolation.close()
+    conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+    token=uuid.uuid4().hex
+    trade_id=conn.execute("select id from trading.trades where trade_ref='T-1001'").fetchone()[0]
+    cases=[('GOOD','USD',100,'BANK-GOOD'),('DELTA','USD',90,'BANK-DELTA'),
+           ('FX','EUR',110,'BANK-FX'),('OVER','USD',150,'BANK-OVER')]
+    payment_ids={}
+    for suffix,payment_currency,payment_amount,bank_ref in cases:
+        invoice_id=conn.execute("""insert into finance.invoices
+            (invoice_no,trade_id,issued_at,quantity,unit_price,adjustment,currency)
+            values (%s,%s,'2026-12-01T00:00:00Z',10,10,0,'USD') returning id""",
+            (f'ETL-{token}-{suffix}',trade_id)).fetchone()[0]
+        payment_id=conn.execute("""insert into finance.payments
+            (payment_ref,invoice_id,paid_at,amount,currency,external_reference)
+            values (%s,%s,'2026-12-02T00:00:00Z',%s,%s,%s) returning id""",
+            (f'PAY-{token}-{suffix}',invoice_id,payment_amount,payment_currency,
+             f'{token}-{suffix}')).fetchone()[0]
+        payment_ids[suffix]=payment_id
+        if suffix in ('GOOD','DELTA'):
+            statement_amount=100 if suffix=='GOOD' else 91
+            conn.execute("""insert into finance.bank_statements
+                (bank_reference,booked_at,amount,currency,description)
+                values (%s,'2026-12-03T00:00:00Z',%s,'USD',%s)""",
+                (f'{token}-{suffix}',statement_amount,suffix))
+    conn.execute("""insert into finance.bank_statements
+        (bank_reference,booked_at,amount,currency,description)
+        values (%s,'2026-12-03T00:00:00Z',44,'USD','unlinked bank line')""",
+        (f'{token}-BANK-ONLY',))
+
+    run_ref=f'PAYBANK-{token}'
+    run_id=conn.execute('select reconciliation.run_payment_bank_checks(%s)',(run_ref,)).fetchone()[0]
+    status,control_total,manifest=conn.execute(
+        'select status,control_total,input_manifest from reconciliation.runs where run_id=%s',(run_id,)).fetchone()
+    matches=conn.execute("""select source_type,source_id,target_id,match_type,evidence
+        from reconciliation.matches where run_id=%s""",(run_id,)).fetchall()
+    total_matches=len(matches)
+    test_matches=[row for row in matches if any(isinstance(value,str) and token in value
+                                                 for value in row[4].values())]
+    assert status=='COMPLETE' and control_total==len(matches) and len(test_matches)==7
+    assert manifest['isolation']=='repeatable read'
+    assert manifest['confirmed_matches']>=1 and manifest['candidate_matches']>=2
+    assert manifest['unresolved_exceptions']>=4
+    assert any(row[0]=='PAYMENT_BANK_EXACT_MATCH' and row[1]==str(payment_ids['GOOD']) and row[3]=='CONFIRMED' for row in test_matches)
+    assert any(row[0]=='PAYMENT_BANK_REFERENCE_DISCREPANCY' and row[1]==str(payment_ids['DELTA']) and row[3]=='CANDIDATE' and row[4]['amount_delta']==1 for row in test_matches)
+    assert any(row[0]=='PAYMENT_INVOICE_CURRENCY_MISMATCH' and row[1]==str(payment_ids['FX']) for row in test_matches)
+    assert any(row[0]=='INVOICE_OVERPAID' and row[4]['same_currency_paid']==150 for row in test_matches)
+    assert conn.execute('select reconciliation.run_payment_bank_checks(%s)',(run_ref,)).fetchone()[0]==run_id
+    assert conn.execute('select count(*) from reconciliation.matches where run_id=%s',(run_id,)).fetchone()[0]==total_matches

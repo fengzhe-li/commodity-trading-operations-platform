@@ -1,0 +1,31 @@
+{
+  "execution_date": "2026-12-08",
+  "database": "PostgreSQL 16.15 on linux/arm64",
+  "function": "reconciliation.run_payment_bank_checks(TEXT)",
+  "isolation": "REPEATABLE READ",
+  "test": "backend/tests/test_postgres_integration.py::test_invoice_payment_bank_reconciliation_preserves_discrepancies",
+  "result": "passed",
+  "test_fixture_evidence_rows": {
+    "confirmed": 1,
+    "candidate": 2,
+    "unresolved": 4,
+    "total": 7
+  },
+  "verified_cases": [
+    "exact external reference, amount and currency is confirmed",
+    "same reference with amount delta remains a candidate and records the delta",
+    "payment/invoice currency mismatch is a candidate",
+    "currency-mismatched payments are excluded from same-currency invoice overpayment arithmetic",
+    "same-currency overpayment is unresolved evidence",
+    "payment without a bank line and bank line without a payment remain unresolved",
+    "function rejects execution under READ COMMITTED",
+    "reusing a completed run reference returns the same run without duplicating evidence"
+  ],
+  "control_total_definition": "Total persisted evidence rows for the run, including confirmed, candidate and unresolved rows; not a monetary amount.",
+  "transaction_scope": "Test inserts and reconciliation run roll back at fixture teardown.",
+  "limitations": [
+    "Exact-reference one-payment to one-bank-line association only.",
+    "No fuzzy amount/date matching, tolerances, split/combined settlements or approval workflow.",
+    "Test-specific seven-row category counts exclude unrelated seeded records present in the database."
+  ]
+}
