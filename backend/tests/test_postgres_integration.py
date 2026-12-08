@@ -7,9 +7,12 @@ pytestmark=pytest.mark.skipif(not os.getenv('TEST_DATABASE_URL'),reason='require
 @pytest.fixture
 def conn():
     c=psycopg.connect(os.environ['TEST_DATABASE_URL'].replace('postgresql+psycopg://','postgresql://',1))
-    with c.transaction():
+    try:
         yield c
-    c.close()
+    finally:
+        # Tests share a seeded disposable database; always discard mutations.
+        c.rollback()
+        c.close()
 
 def test_schema_objects_and_engine_version(conn):
     version=conn.execute('select current_setting(\'server_version_num\')::int').fetchone()[0]
@@ -94,3 +97,44 @@ def test_reconciliation_run_captures_repeatable_exceptions_and_is_idempotent():
     finally:
         c.rollback()
         c.close()
+
+def test_incremental_trade_warehouse_batch_is_atomic_and_watermarked(conn):
+    token=uuid.uuid4().hex
+    product_id=conn.execute('select id from reference.products order by id limit 1').fetchone()[0]
+    counterparty_id=conn.execute('select id from reference.counterparties order by id limit 1').fetchone()[0]
+    conn.execute("""insert into warehouse.etl_watermarks(pipeline_name,watermark,last_trade_id)
+        select 'trade_fact',now(),coalesce(max(id),0) from trading.trades
+        on conflict(pipeline_name) do update set
+          last_trade_id=greatest(warehouse.etl_watermarks.last_trade_id,excluded.last_trade_id)""")
+    cursor_before=conn.execute("select last_trade_id from warehouse.etl_watermarks where pipeline_name='trade_fact'").fetchone()[0]
+    contract_id=conn.execute("""insert into trading.contracts
+        (contract_no,counterparty_id,product_id,side,quantity,unit,unit_price,currency,valid_from,valid_to)
+        values (%s,%s,%s,'PURCHASE',100,'BBL',12.345,'USD','2026-01-01','2027-01-01') returning id""",
+        ('ETL-'+token,counterparty_id,product_id)).fetchone()[0]
+    trade_ids=[]
+    for index in range(4):
+        trade_ids.append(conn.execute("""insert into trading.trades
+            (trade_ref,contract_id,booked_at,source_system,source_key)
+            values (%s,%s,'2026-01-15T12:00:00Z','etl-test',%s) returning id""",
+            (f'ETL-{token}-{index}',contract_id,f'{token}-{index}')).fetchone()[0])
+
+    result=conn.execute('select * from warehouse.load_trade_batch(%s)',(2,)).fetchone()
+    run_id,loaded,last_id,quantity,value=result
+    assert loaded==2 and last_id is not None and quantity>0 and value>0
+    status,rows_read,rows_inserted,source_qty,target_qty,source_value,target_value,manifest=conn.execute(
+        'select status,rows_read,rows_inserted,source_quantity,target_quantity,source_value,target_value,manifest from warehouse.etl_batch_runs where run_id=%s',
+        (run_id,)).fetchone()
+    assert status=='COMPLETE' and rows_read==rows_inserted==loaded
+    assert source_qty==target_qty==quantity and source_value==target_value==value
+    assert manifest['cursor_before']==cursor_before and min(trade_ids)>cursor_before and manifest['target_rows']==loaded
+    assert set(row[0] for row in conn.execute('select trade_id from warehouse.fact_trade where trade_id=any(%s)',(trade_ids,)).fetchall())==set(trade_ids[:2])
+    assert conn.execute('select last_trade_id from warehouse.etl_watermarks where pipeline_name=%s',('trade_fact',)).fetchone()[0]==last_id
+
+    # A second batch in the same transaction proves cursor advancement and temp-table cleanup.
+    next_batch=conn.execute('select * from warehouse.load_trade_batch(%s)',(2,)).fetchone()
+    assert next_batch[1]==2 and next_batch[2]>last_id
+    assert set(row[0] for row in conn.execute('select trade_id from warehouse.fact_trade where trade_id=any(%s)',(trade_ids,)).fetchall())==set(trade_ids)
+    conn.execute("update warehouse.etl_watermarks set last_trade_id=%s where pipeline_name='trade_fact'",(cursor_before,))
+    replay=conn.execute('select * from warehouse.load_trade_batch(%s)',(4,)).fetchone()
+    assert replay[1]==4 and replay[2]==next_batch[2]
+    assert conn.execute('select count(*) from warehouse.fact_trade where trade_id=any(%s)',(trade_ids,)).fetchone()[0]==4

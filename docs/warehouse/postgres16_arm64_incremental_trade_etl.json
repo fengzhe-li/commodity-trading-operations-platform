@@ -1,0 +1,62 @@
+{
+  "execution_date": "2026-12-08",
+  "environment": {
+    "database": "PostgreSQL 16.15",
+    "platform": "Docker Engine 29.5.2, aarch64 / linux/arm64",
+    "database_container_memory_limit": "4 GiB",
+    "database_container_cpu_limit": 4
+  },
+  "implementation": {
+    "migration": "sql/schema/007_incremental_trade_warehouse.sql",
+    "orchestrator": "backend/app/load_warehouse.py",
+    "fact": "warehouse.fact_trade",
+    "cursor": "monotonic trading.trades.id",
+    "source_contract": "Append-only source rows; late inserts are captured regardless of booked_at"
+  },
+  "stages": [
+    {"tier": "10k", "requested_rows": 10000, "loaded_rows": 10000, "batch_size": 10000, "database_batch_count": 1, "database_transaction_seconds": 0.16},
+    {"tier": "100k cumulative", "requested_rows": 90000, "loaded_rows": 90000, "batch_size": 10000, "database_batch_count": 9, "database_transaction_seconds": 1.573},
+    {"tier": "1m cumulative", "requested_rows": 900000, "loaded_rows": 900000, "batch_size": 100000, "database_batch_count": 9, "database_transaction_seconds": 14.536},
+    {"tier": "completion", "requested_rows": 10000, "loaded_rows": 2, "batch_size": 10000, "database_batch_count": 1, "database_transaction_seconds": 0.023}
+  ],
+  "aggregate": {
+    "source_trade_rows": 1000002,
+    "warehouse_fact_rows": 1000002,
+    "source_quantity": "5050818414.153",
+    "fact_quantity": "5050818414.153",
+    "source_trade_value_cents_rounded_per_trade": "429053785170.05",
+    "fact_trade_value": "429053785170.05",
+    "completed_batches": 20,
+    "loaded_rows": 1000002,
+    "sum_of_database_transaction_seconds": 16.292,
+    "database_size_bytes_after_load": 1613102103,
+    "final_fact_trade_id": 1266062
+  },
+  "resource_samples": [
+    {
+      "stage": "during 900k stage, after 700k rows were visible",
+      "postgres_cpu": "101.82%",
+      "postgres_memory": "173.4 MiB / 4 GiB"
+    },
+    {
+      "stage": "after completion",
+      "postgres_cpu": "1.64%",
+      "postgres_memory": "157.8 MiB / 4 GiB"
+    }
+  ],
+  "verification": {
+    "source_query": "trading.trades joined to trading.contracts; SUM(quantity), SUM(round(quantity * unit_price, 2))",
+    "target_query": "warehouse.fact_trade; SUM(quantity), SUM(trade_value)",
+    "source_target_counts_match": true,
+    "source_target_quantities_match": true,
+    "source_target_values_match": true,
+    "postgresql_integration_test": "test_incremental_trade_warehouse_batch_is_atomic_and_watermarked passed; full backend suite 28 passed"
+  },
+  "limitations": [
+    "Append-only source assumption: updates to already-watermarked trades require a change feed or explicit replay mechanism.",
+    "Product Type 2 history is observed at ETL load date; source effective dates are not available.",
+    "Trade value is rounded to two decimals per trade before aggregation; no FX conversion is performed.",
+    "CPU and memory are point-in-time Docker stats samples, not continuous peak measurements.",
+    "Database size is the entire project database, not the incremental size attributable only to the warehouse."
+  ]
+}

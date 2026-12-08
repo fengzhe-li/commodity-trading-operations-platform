@@ -22,7 +22,7 @@ Workflow: report → triage severity/priority and impacted processes → preserv
 | INC-016 | Historical data leaks into as-of report | `temporal.contract_terms_as_of` at historical knowledge cutoff | verify corrected late-arriving terms appear only after their recorded time; exclusion rejects overlapping rectangles | PostgreSQL point-in-time regression test passes |
 | INC-017 | Wrong SCD version selected | current flag/effective range checks | resolve exact business date and preserve prior version | design only |
 | INC-018 | Late-arriving warehouse record | watermark and source-time gap | replay from prior watermark idempotently | watermark table only |
-| INC-019 | Duplicate incremental ETL | duplicate fact business key | unique fact key + source reconciliation | not implemented |
+| INC-019 | Duplicate incremental ETL | replayed ID watermark would duplicate fact rows | transactional watermark, fact unique key/upsert and batch source-target controls | PostgreSQL regression forces a batch replay and confirms four source IDs remain four fact rows; verified for trade fact only |
 | INC-020 | Unbalanced ledger entry | `ledger.assert_balanced` | reject posting; correct with compensating reversal | PostgreSQL test verifies rejection, balanced reversal and duplicate-reversal constraint |
 | INC-021 | Ambiguous settlement match | multiple candidate bank/payment rows | mark UNRESOLVED, request owner review | match schema only |
 | INC-022 | Write skew | two independent rows satisfy stale aggregate | SERIALIZABLE and retry 40001 or lock invariant row | not experimentally reproduced |
