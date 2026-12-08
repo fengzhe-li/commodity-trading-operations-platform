@@ -1,0 +1,54 @@
+{
+  "captured_at_utc": "2026-12-08T00:20:34.075020+00:00",
+  "synthetic": true,
+  "database_version": "PostgreSQL 16.15 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+  "trade_rows": 50002,
+  "repetitions_per_condition": 7,
+  "cache_policy": "cache not controlled; repeated EXPLAIN ANALYZE with buffer reads reported",
+  "query": "SELECT trade_ref FROM trading.trades WHERE contract_id = selected_trade.contract_id",
+  "equivalent_result_rows": true,
+  "indexed": {
+    "contract_id": 4,
+    "plan_node_types": [
+      "Index Scan"
+    ],
+    "actual_rows": 1,
+    "median_execution_ms": 0.003,
+    "runs_ms": [
+      0.003,
+      0.003,
+      0.003,
+      0.002,
+      0.003,
+      0.003,
+      0.003
+    ],
+    "shared_hit_blocks": 3,
+    "shared_read_blocks": 0,
+    "result_rows": 1
+  },
+  "without_index": {
+    "contract_id": 4,
+    "plan_node_types": [
+      "Seq Scan"
+    ],
+    "actual_rows": 1,
+    "median_execution_ms": 0.886,
+    "runs_ms": [
+      0.908,
+      0.887,
+      0.905,
+      0.882,
+      0.873,
+      0.871,
+      0.886
+    ],
+    "shared_hit_blocks": 667,
+    "shared_read_blocks": 0,
+    "result_rows": 1
+  },
+  "index_restored_after_rollback": true,
+  "restored_plan_node_types": [
+    "Index Scan"
+  ]
+}

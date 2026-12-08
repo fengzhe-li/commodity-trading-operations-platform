@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: commodities
+      POSTGRES_USER: ops
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env and set POSTGRES_PASSWORD}
+    ports: ["${POSTGRES_HOST_PORT:-5432}:5432"]
+    cpus: 4.0
+    mem_limit: 4g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ops -d commodities"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes: ["pgdata:/var/lib/postgresql/data", "./sql/schema:/docker-entrypoint-initdb.d:ro"]
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?copy .env.example to .env and set DATABASE_URL}
+    ports: ["${API_HOST_PORT:-8000}:8000"]
+    cpus: 1.0
+    mem_limit: 1g
+    volumes:
+      - ./:/workspace:ro
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  pgdata:

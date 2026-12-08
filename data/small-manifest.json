@@ -1,0 +1,8 @@
+{
+  "seed": 20261207,
+  "size": "small",
+  "trade_rows": 20,
+  "sha256": "a8d70c2c059db4565484c69ad054662a5e03451afaaf0746d2997cb667932a40",
+  "expected_results": "independently computed from generator records",
+  "synthetic": true
+}

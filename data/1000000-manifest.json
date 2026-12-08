@@ -1,0 +1,8 @@
+{
+  "seed": 20261207,
+  "size": "1000000",
+  "trade_rows": 1000000,
+  "sha256": "14d4a3a78d0d43333f8a206c5750c39f487f98963ad45d65fd3f3e2a5fe24aca",
+  "expected_results": "independent Decimal aggregate and generated-key set",
+  "synthetic": true
+}

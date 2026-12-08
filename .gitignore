@@ -1,0 +1,19 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+dist/
+
+# Larger generated tiers are reproducible and generated on demand.
+data/10000-*
+data/100000-*
+data/1000000-*
+
+*.tsbuildinfo
+frontend/test-results/
+frontend/playwright-report/
+
+# Keep reproducibility evidence while excluding the very large source CSV.
+!data/1000000-expected.json
+!data/1000000-manifest.json

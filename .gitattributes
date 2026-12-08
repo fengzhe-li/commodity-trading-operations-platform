@@ -1,0 +1,2 @@
+# Generated CSVs use CSV-standard CRLF records; normalize blob content for clean Git diffs.
+*.csv text eol=crlf

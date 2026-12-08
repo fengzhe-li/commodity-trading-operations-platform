@@ -1,0 +1,5 @@
+# Performance Report
+
+Progressive, actual PostgreSQL 16.15 ARM64 runs covered 50,002, 100,002 and 1,000,002 trades. Each compared a selective indexed lookup with the same query after the index was dropped inside a transaction and rolled back. Seven repeated `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` measurements per condition returned equivalent results and confirmed index restoration. Medians were 0.003 ms indexed at all three sizes; unindexed medians were 0.886 ms (Seq Scan), 1.790 ms (Seq Scan) and 12.347 ms (Gather). At 1m, the unindexed plan reported 12,341 shared reads. Cache state was not controlled, so results are not labeled warm or cold.
+
+See `docs/benchmarks/100k_and_1m_comparison.md` and the raw JSON artifacts for hardware, plans, buffer counts and caveats. PostgreSQL container memory sampled near 382 MiB during the 1m import with a 4 GiB cap; CPU reached about one core. This is one selective query and cannot establish general workload speedups. Larger scale and broader query classes remain future work.

@@ -1,0 +1,3 @@
+# Reconciliation Engine
+
+Operational diagnostics cover contract vs shipment/delivery quantity, delivery vs inventory movements, trade vs invoice, invoice vs payments and payment candidates. The `reconciliation.runs` and `reconciliation.matches` tables preserve input manifest, control total, evidence and confirmed/candidate/unresolved classifications. Ambiguous matches are intentionally not auto-resolved. Bank statement matching, matching tolerances, composite candidate scoring, persisted run orchestration and double-count prevention tests are pending. Current SQL returns exceptions but does not run a full reconciliation batch.
