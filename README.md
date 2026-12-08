@@ -59,6 +59,8 @@ Generator tiers are 20, 2,000, 10,000, 50,000, 100,000, and 1,000,000 rows. Larg
 
 For incident symptoms, investigation, recommendations, and verification status, see [docs/INCIDENT_RUNBOOK.md](docs/INCIDENT_RUNBOOK.md). For exact executed evidence and current limitations, see [docs/EVIDENCE_REGISTER.md](docs/EVIDENCE_REGISTER.md) and [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
+The SQL Server dialect and Apple Silicon runtime assessment are in [docs/SQL_SERVER_COMPATIBILITY.md](docs/SQL_SERVER_COMPATIBILITY.md). SQL Server execution remains unverified.
+
 ## Tests
 
 Backend integration tests require a real PostgreSQL database and `TEST_DATABASE_URL`; they do not use SQLite or database mocks. With Compose running, use `docker compose exec -T api sh -lc 'cd /workspace/backend && TEST_DATABASE_URL="$DATABASE_URL" pytest -q -p no:cacheprovider'`. UI checks: `cd frontend && npm test && npm run build`. Browser E2E: install Playwright Chromium with `npx playwright install chromium`, set `DATABASE_URL` for the local PostgreSQL instance, then run `npm run test:e2e`.
