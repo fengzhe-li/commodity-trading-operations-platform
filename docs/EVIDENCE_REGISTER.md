@@ -15,5 +15,5 @@
 | Bitemporal as-of contract selection | TEST-VERIFIED | `sql/schema/005_temporal_asof_api.sql`, temporal integration test | historical cutoff excludes later-recorded correction; overlap rejected on live PostgreSQL 16.15 |
 | Progressive selective index benchmark | TEST-VERIFIED | benchmark script, docs, raw JSON | 50k, 100k, 1m; 7 repetitions per condition; equivalent rows; index restored; cache uncontrolled |
 | CI includes real PostgreSQL plus UI E2E | TEST-VERIFIED | `.github/workflows/ci.yml` | V1 and Phase 2 main commits pass full GitHub Actions workflow |
-| Prior project source audit | CODE-VERIFIED | `docs/PRIOR_PROJECT_SQL_AUDIT.md` with repository SHAs and paths | shallow main-source inspection; historical commits/tests not comprehensively audited |
+| Prior project source audit | CODE-VERIFIED | `docs/PRIOR_PROJECT_SQL_AUDIT.md` with repository SHAs and paths | focused main plus selected historical paths/branches/tag inspected; prior tests not executed and full all-commit/all-branch audit remains incomplete |
 | Production deployment, formal accounting compliance, validated institutional risk | CONFIRMED NOT IMPLEMENTED | synthetic learning project | must not be claimed |
