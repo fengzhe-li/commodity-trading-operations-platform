@@ -2,7 +2,7 @@
 
 ## PostgreSQL 16.15 on linux/arm64
 
-The immutable V1.0.0 release passed **25 backend tests (0 failed, 0 skipped)** at both the 1,000,000-row main dataset and the fresh 50,000-row Compose smoke. On current `main`, after the temporal and reconciliation extensions, the same main database suite passes **27 tests (0 failed, 0 skipped)**. The tests cover the 15 release incident scenarios, schema/constraint and ledger posting/reversal/idempotency checks, generator checks, API/database parity, concurrency, independent dataset comparisons, as-of correctness and reconciliation-run idempotence. All six schema scripts now execute on PostgreSQL; diagnostics, BI, operations, performance and incident SQL modules also executed with stop-on-error enabled.
+The immutable V1.0.0 release passed **25 backend tests (0 failed, 0 skipped)** at both the 1,000,000-row main dataset and the fresh 50,000-row Compose smoke. On current `main`, after the temporal and reconciliation extensions, the suite passes **27 tests (0 failed, 0 skipped)**. The tests cover the 15 release incident scenarios, schema/constraint and ledger posting/reversal/idempotency checks, generator checks, API/database parity, concurrency, independent dataset comparisons, as-of correctness and reconciliation-run idempotence. All six schema scripts now execute on PostgreSQL; diagnostics, BI, operations, performance and incident SQL modules also executed with stop-on-error enabled.
 
 Frontend: Vitest **2 passed**; TypeScript/Vite production build succeeded. Playwright dashboard E2E **1 passed** against the PostgreSQL-backed API; the screenshot is `docs/screenshots/dashboard.png`. npm audit reported **0 vulnerabilities** after dependency remediation. One Starlette TestClient deprecation warning was emitted; no test failed.
 
@@ -23,3 +23,7 @@ After the immutable V1.0.0 tag, `sql/schema/005_temporal_asof_api.sql` added a p
 The post-release suite also verifies `reconciliation.run_core_checks` under REPEATABLE READ: T-1002 is captured as an unresolved missing-invoice row, the manifest records the bounded scope, exception count matches `control_total`, and a repeated run reference returns the same completed run without duplicating matches. This integration check uses a seed-only trade-ID bound to keep the 1m main database test lightweight.
 
 A separate full operational reconciliation run on the main PostgreSQL database processed 1,000,002 trades under REPEATABLE READ and completed in 8.505 seconds with 725,624 unresolved exception rows and a matching control count. The result breakdown, input counts, and sampled container resources are recorded in `docs/reconciliation/postgres16_arm64_1m.json`.
+
+## Post-release backup / restore drill
+
+An isolated 50,002-trade PostgreSQL 16.15 database was backed up with custom-format `pg_dump`, restored into a separate database, and checked using trade, delivery and invoice counts, total contract quantity, and an ordered trade-reference/status MD5. Every control matched. The 5,979,424-byte dump SHA-256 is recorded with source/restored sizes and a post-restore resource sample in `docs/backup_recovery/postgres16_arm64_50k_drill.json`. The dump and restored drill database remain in the dedicated smoke Compose project. This does not verify WAL-based PITR or durable off-host backup retention.

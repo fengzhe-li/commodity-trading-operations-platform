@@ -5,12 +5,13 @@
 | Project is an isolated Git checkout; unrelated repositories were not modified | CODE-VERIFIED | public repository and local checkout | V1 tag and Phase 2 work remain scoped to this project |
 | Six ordered PostgreSQL schema bootstrap scripts execute | TEST-VERIFIED | `sql/schema/001`–`006`; fresh-volume CI and Compose smoke | PostgreSQL 16.15 ARM64 initialization passed for 001–004 in V1 smoke; 005–006 applied/tested on main and current CI |
 | Seed and linked operational data load | TEST-VERIFIED | `sql/seed/seed.sql`, generator and loader | fresh 50k smoke and main 1m load; main has 1,000,002 trades total |
-| V1.0 release baseline covers 15 core incident scenarios; Phase 2 adds as-of leakage detection | TEST-VERIFIED | backend incident/integration tests; SQL diagnostics and runbook | V1.0 tag: 25 passing tests; main after temporal extension: 27 passing tests |
+| V1.0 release baseline covers 15 core incident scenarios; Phase 2 adds as-of leakage detection | TEST-VERIFIED | backend incident/integration tests; SQL diagnostics and runbook | V1.0 tag: 25 passing tests; current main: 27 tests plus 1m reconciliation and 50k restore drills |
 | API serves database-derived operations and trade data | TEST-VERIFIED | `backend/app/main.py`, API tests | live PostgreSQL suite passed |
 | Dashboard reads live API data | TEST-VERIFIED | frontend source/E2E and `docs/screenshots/dashboard.png` | 1 Playwright pass against real PostgreSQL-backed API |
 | All supplied SQL modules execute | TEST-VERIFIED | `sql/diagnostics`, `bi`, `operations`, `performance`, `incidents` | executed with psql stop-on-error on PostgreSQL 16.15 at 1m |
 | PostgreSQL integration suite | TEST-VERIFIED | backend tests and test report | V1 tag: 25 passed at 50k clean smoke and 1m; Phase 2 main: 27 passed |
 | Persisted operational reconciliation run | TEST-VERIFIED | `sql/schema/006_operational_reconciliation_run.sql`, PostgreSQL integration test | REPEATABLE READ snapshot, T-1002 missing-invoice evidence, matching exception control count, same-scope idempotence; 1m full run captured 725,624 exceptions in 8.505s |
+| 50k logical backup and restore drill | TEST-VERIFIED | `docs/backup_recovery/postgres16_arm64_50k_drill.json` | Source/restore counts, quantity control total and ordered row hash matched; PITR not tested |
 | Bitemporal as-of contract selection | TEST-VERIFIED | `sql/schema/005_temporal_asof_api.sql`, temporal integration test | historical cutoff excludes later-recorded correction; overlap rejected on live PostgreSQL 16.15 |
 | Progressive selective index benchmark | TEST-VERIFIED | benchmark script, docs, raw JSON | 50k, 100k, 1m; 7 repetitions per condition; equivalent rows; index restored; cache uncontrolled |
 | CI includes real PostgreSQL plus UI E2E | TEST-VERIFIED | `.github/workflows/ci.yml` | V1 and Phase 2 main commits pass full GitHub Actions workflow |

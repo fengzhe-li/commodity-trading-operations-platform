@@ -33,6 +33,6 @@ Workflow: report → triage severity/priority and impacted processes → preserv
 | INC-027 | Connection exhaustion | `pg_stat_activity` counts and pool waits | identify caller, bound pool, drain safely | monitoring query incomplete for pool |
 | INC-028 | Blocking transaction | `pg_blocking_pids` | capture blocker and transaction age; escalate before cancel | SQL source |
 | INC-029 | Failed schema migration | migration error state and catalog diff | stop writes, restore backup/forward fix; rollback unverified | migration process not implemented |
-| INC-030 | Backup/restore verification failure | counts/control totals/hash mismatch | quarantine restore and repeat from known backup | drill not run |
+| INC-030 | Backup/restore verification failure | counts/control totals/hash mismatch | quarantine restore and repeat from known backup | successful 50k restore control drill passed; injected restore-failure incident not reproduced |
 
 The release baseline covers INC-001–015. Phase 2 adds a PostgreSQL regression for INC-016. Core scenarios INC-001–015 each have an executable PostgreSQL assertion in `backend/tests/test_incident_verification.py` and passed in the 25-test suite. Some tests verify diagnostic evidence rather than a remediation action; all data-changing remediation remains operator-controlled and the API has no write route. INC-017–019 and INC-021–030 are roadmap catalogue entries; INC-020 is covered by the ledger integration test and are not claimed reproduced or verified.

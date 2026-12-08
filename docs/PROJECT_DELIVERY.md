@@ -16,12 +16,12 @@ Current state (2026-12-08): PostgreSQL 16.15 ARM64 runs in Compose; ordered sche
 |---|---|---|---|
 | P0 | Start PostgreSQL 16 and apply all schema files | clean DDL pass, catalog assertions | passed on main and fresh documented Compose setup |
 | P0 | DB integration tests for constraints, ledger, reservation and reconciliation | actual PostgreSQL pass output | 27 passed on main; tagged V1 baseline 25; clean 50k release smoke passed |
-| P1 | persisted full reconciliation batch and independent verifier | manifest/control totals and row proof | schema/queries only |
+| P1 | full reconciliation workflow and independent verifier | manifest/control totals and row proof | core repeatable 4-category run verified at 1m; full settlement matcher and complete financial controls remain open |
 | P1 | full incident injection and safe remediation workflow | before/after, rollback, audit regression | incomplete |
 | P1 | temporal cutoff and late-arrival tests | prove future knowledge excluded | contract-as-of regression passes; full snapshot reporting pending |
 | P2 | warehouse incremental load and SCD2 tests | idempotent rerun, reconciliation | schema only |
 | P2 | concurrency schedules and retries | separate PostgreSQL connections, SQLSTATE evidence | not executed |
-| P2 | broader performance and recovery drills | plans and medians partly recorded; restore control totals | backup/restore drill not executed |
+| P2 | broader performance and recovery drills | plans and medians recorded; 50k logical restore verified; WAL/PITR and larger-scale recovery remain open |
 | P3 | SQL Server module and verified dialect parity | real SQL Server execution | scripts unverified |
 | P3 | auth/RLS and approval-backed remediation | role-based integration tests | incomplete |
 

@@ -9,6 +9,6 @@
 | Bitemporal provenance and point-in-time admissibility | Indy `pipeline/provenance.py`, `pipeline/validation.py` | `temporal.contract_versions`, market price recording time and as-of SQL patterns | Schema/query draft loaded; leak-proof point-in-time regression remains pending. |
 | Incremental sync state | Job Intelligence `src/jobintel/storage/repository_store.py` | `warehouse.etl_watermarks` | Table implemented; incremental loader pending. |
 | API/domain repository boundary | FKIP, AFRA and recommendation API/database paths | Read-only FastAPI routes backed by PostgreSQL SQL | Fixed read-only routes tested against PostgreSQL; authentication and live least-privilege account verification remain incomplete. |
-| Recovery validation | Cross-machine migration recovery workflows | DB backup/restore runbook and manifests | Procedure drafted; drill not run. |
+| Recovery validation | Cross-machine migration recovery workflows | DB backup/restore runbook and manifests | 50k logical backup/restore drill passed with row/control/hash parity; PITR remains open. |
 
 The new project's current work is synthetic and independent. No prior system was integrated or copied.

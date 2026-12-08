@@ -62,4 +62,4 @@ For incident symptoms, investigation, recommendations, and verification status, 
 
 Backend integration tests require a real PostgreSQL database and `TEST_DATABASE_URL`; they do not use SQLite or database mocks. With Compose running, use `docker compose exec -T api sh -lc 'cd /workspace/backend && TEST_DATABASE_URL="$DATABASE_URL" pytest -q -p no:cacheprovider'`. UI checks: `cd frontend && npm test && npm run build`. Browser E2E: install Playwright Chromium with `npx playwright install chromium`, set `DATABASE_URL` for the local PostgreSQL instance, then run `npm run test:e2e`.
 
-See [docs/TEST_REPORT.md](docs/TEST_REPORT.md), [docs/benchmarks/](docs/benchmarks/), and [docs/CV_EVIDENCE.md](docs/CV_EVIDENCE.md). All sample data is synthetic. Performance observations are workload-specific and do not establish general speedups.
+See [docs/TEST_REPORT.md](docs/TEST_REPORT.md), [docs/benchmarks/](docs/benchmarks/), [the restore drill evidence](docs/backup_recovery/postgres16_arm64_50k_drill.json), and [docs/CV_EVIDENCE.md](docs/CV_EVIDENCE.md). All sample data is synthetic. Performance observations are workload-specific and do not establish general speedups.

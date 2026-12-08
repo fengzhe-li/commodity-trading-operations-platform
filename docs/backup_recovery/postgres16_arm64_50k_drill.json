@@ -1,0 +1,38 @@
+{
+  "observed_date": "2026-12-08",
+  "database": "PostgreSQL 16.15 on ARM64 Docker",
+  "source_database": "commodity-release-smoke / commodities",
+  "restored_database": "commodity_restore_drill",
+  "dataset": "50,000 generated trades plus two base trades",
+  "backup_format": "pg_dump custom format",
+  "backup_bytes": 5979424,
+  "backup_sha256": "6fe8ebb3d60ce0786a525599fc5bdfadd6c2722d316ce4c417a5dbaea16fdbaa",
+  "source_database_size": "68 MB",
+  "restored_database_size": "70 MB",
+  "restored_schema_table_count": 14,
+  "source_control_values": {
+    "trade_count": 50002,
+    "delivery_count": 50004,
+    "invoice_count": 47060,
+    "sum_contract_quantity": "252002500.281",
+    "ordered_trade_ref_status_md5": "4694e2f0fd426b76eef4567956d31b3c"
+  },
+  "restored_control_values": {
+    "trade_count": 50002,
+    "delivery_count": 50004,
+    "invoice_count": 47060,
+    "sum_contract_quantity": "252002500.281",
+    "ordered_trade_ref_status_md5": "4694e2f0fd426b76eef4567956d31b3c"
+  },
+  "result": "PASS",
+  "resource_sample_after_restore": {
+    "postgres_memory": "150.5 MiB / 4 GiB limit",
+    "postgres_cpu": "1.05%",
+    "postgres_cumulative_block_io": "1 MB read / 548 MB written"
+  },
+  "limitations": [
+    "The custom dump remained in the isolated Docker container at /tmp/commodity_restore_drill.dump; it is not a durable production backup.",
+    "This was a logical dump/restore drill, not WAL archiving or point-in-time recovery.",
+    "Synthetic data only."
+  ]
+}
