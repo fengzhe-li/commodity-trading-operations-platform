@@ -48,3 +48,22 @@ def test_duplicate_integration_key_is_rejected(conn):
         conn.execute("insert into raw.integration_events(source,event_key,event_type,occurred_at,payload) values ('test',%s,'test',now(),'{}')",(key,))
         with pytest.raises(psycopg.errors.UniqueViolation):
             with conn.transaction(): conn.execute("insert into raw.integration_events(source,event_key,event_type,occurred_at,payload) values ('test',%s,'test',now(),'{}')",(key,))
+
+def test_temporal_as_of_excludes_late_known_contract_correction(conn):
+    contract_id=conn.execute('select id from trading.contracts order by id limit 1').fetchone()[0]
+    with conn.transaction():
+        conn.execute("""insert into temporal.contract_versions
+            (contract_id,effective_from,effective_to,recorded_from,recorded_to,quantity,unit_price,currency,source_event)
+            values (%s,'2026-01-01T00:00:00Z','2026-02-01T00:00:00Z','2026-01-02T00:00:00Z','2026-01-20T00:00:00Z',1000,100,'USD','temporal-v1')""",(contract_id,))
+        conn.execute("""insert into temporal.contract_versions
+            (contract_id,effective_from,effective_to,recorded_from,quantity,unit_price,currency,source_event)
+            values (%s,'2026-01-01T00:00:00Z','2026-02-01T00:00:00Z','2026-01-20T00:00:00Z',900,110,'USD','late-correction-v2')""",(contract_id,))
+        historical=conn.execute("select quantity,unit_price,source_event from temporal.contract_terms_as_of(%s,'2026-01-10T00:00:00Z','2026-01-10T00:00:00Z')",(contract_id,)).fetchone()
+        corrected=conn.execute("select quantity,unit_price,source_event from temporal.contract_terms_as_of(%s,'2026-01-10T00:00:00Z','2026-01-25T00:00:00Z')",(contract_id,)).fetchone()
+        assert historical==(1000,100,'temporal-v1')
+        assert corrected==(900,110,'late-correction-v2')
+        with pytest.raises(psycopg.errors.ExclusionViolation):
+            with conn.transaction():
+                conn.execute("""insert into temporal.contract_versions
+                    (contract_id,effective_from,effective_to,recorded_from,quantity,unit_price,currency,source_event)
+                    values (%s,'2026-01-01T00:00:00Z','2026-02-01T00:00:00Z','2026-01-19T00:00:00Z',800,120,'USD','overlapping-version')""",(contract_id,))
