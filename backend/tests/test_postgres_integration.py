@@ -60,6 +60,16 @@ def test_temporal_contract_report_snapshot_preserves_known_at_cutoff(conn):
         with conn.transaction():
             conn.execute('delete from audit.temporal_report_runs where report_ref=%s',('before-'+token,))
 
+def test_market_price_asof_excludes_late_recorded_quote(conn):
+    product=conn.execute('select id from reference.products order by id limit 1').fetchone()[0]
+    token=uuid.uuid4().hex[:10]
+    conn.execute("insert into temporal.market_prices(product_id,price_at,recorded_at,price,currency,source) values (%s,'2026-06-01','2026-06-01',50,'USD',%s)",(product,'vendor-a-'+token))
+    conn.execute("insert into temporal.market_prices(product_id,price_at,recorded_at,price,currency,source) values (%s,'2026-06-01','2026-07-01',52,'USD',%s)",(product,'vendor-b-'+token))
+    old=conn.execute("select * from temporal.market_price_as_of(%s,'USD','2026-06-15','2026-06-15')",(product,)).fetchone()
+    later=conn.execute("select * from temporal.market_price_as_of(%s,'USD','2026-06-15','2026-07-02')",(product,)).fetchone()
+    assert old[4]==50 and old[6]=='vendor-a-'+token
+    assert later[4]==52 and later[6]=='vendor-b-'+token
+
 def test_rejects_invalid_trade_quantity(conn):
     contract=conn.execute("select id from trading.contracts order by id limit 1").fetchone()
     assert contract
