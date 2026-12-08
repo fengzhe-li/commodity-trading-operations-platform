@@ -33,6 +33,33 @@ def test_support_readonly_role_can_read_but_cannot_write(conn):
             with conn.transaction():
                 conn.execute('update trading.trades set status=status where false')
 
+def test_temporal_contract_report_snapshot_preserves_known_at_cutoff(conn):
+    token=uuid.uuid4().hex[:12]
+    conn.execute('begin isolation level repeatable read')
+    product=conn.execute('select id from reference.products order by id limit 1').fetchone()[0]
+    counterparty=conn.execute('select id from reference.counterparties order by id limit 1').fetchone()[0]
+    contract=conn.execute(
+        "insert into trading.contracts(contract_no,counterparty_id,product_id,side,quantity,unit,unit_price,currency,valid_from,valid_to) values (%s,%s,%s,'PURCHASE',100,'BBL',10,'USD','2020-01-01','2030-12-31') returning id",
+        ('snapshot-'+token,counterparty,product)
+    ).fetchone()[0]
+    conn.execute("insert into temporal.contract_versions(contract_id,effective_from,recorded_from,recorded_to,quantity,unit_price,currency,source_event) values (%s,'2020-01-01','2020-01-01','2026-01-01',100,10,'USD','original')",(contract,))
+    conn.execute("insert into temporal.contract_versions(contract_id,effective_from,recorded_from,quantity,unit_price,currency,source_event) values (%s,'2020-01-01','2026-01-01',120,11,'USD','late-correction')",(contract,))
+    first=conn.execute("select * from audit.capture_contract_report(%s,'2026-06-01','2025-06-01')",('before-'+token,)).fetchone()
+    later=conn.execute("select * from audit.capture_contract_report(%s,'2026-06-01','2026-06-02')",('after-'+token,)).fetchone()
+    replay=conn.execute("select * from audit.capture_contract_report(%s,'2026-06-01','2025-06-01')",('before-'+token,)).fetchone()
+    first_row=next(row for row in first[3] if row['contract_id']==contract)
+    later_row=next(row for row in later[3] if row['contract_id']==contract)
+    assert float(first_row['unit_price'])==10 and first_row['source_event']=='original'
+    assert float(later_row['unit_price'])==11 and later_row['source_event']=='late-correction'
+    assert first[0]==replay[0] and first[2]==replay[2] and first[3]==replay[3]
+    assert first[1]>=1 and first[2] != later[2]
+    with pytest.raises(psycopg.errors.InvalidParameterValue):
+        with conn.transaction():
+            conn.execute("select * from audit.capture_contract_report(%s,'2026-06-01','2025-06-02')",('before-'+token,))
+    with pytest.raises(psycopg.errors.ObjectNotInPrerequisiteState):
+        with conn.transaction():
+            conn.execute('delete from audit.temporal_report_runs where report_ref=%s',('before-'+token,))
+
 def test_rejects_invalid_trade_quantity(conn):
     contract=conn.execute("select id from trading.contracts order by id limit 1").fetchone()
     assert contract
