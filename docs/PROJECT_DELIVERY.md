@@ -8,14 +8,14 @@
 - D delivery: APIs, dashboard, role verification, CI and SQL Server comparison.
 - E independent review: SQL/financial, temporal, concurrency/recovery, evidence/reproducibility passes.
 
-Current state (2026-12-08): PostgreSQL 16.15 ARM64 runs in Compose; schema scripts 001–008 applied, deterministic 1m dataset loaded, 29 backend tests passed, and v1.1.0 CI passed frontend tests/build and browser E2E. The v1.1.0 tag has 28 backend tests; V1.0 has 25. The warehouse fact loader reconciled 1,000,002 source trades across 20 batches. Post-release main adds exact-reference invoice/payment/bank checks. Advanced requirements listed below remain open.
+Current state (2026-12-08): PostgreSQL 16.15 ARM64 runs in Compose; schema scripts 001–008 applied, deterministic 1m dataset loaded, 29 backend tests passed, and post-release CI passed frontend tests/build and browser E2E. The v1.1.0 tag has 28 backend tests; V1.0 has 25. The warehouse fact loader reconciled 1,000,002 source trades across 20 batches. Post-release main adds exact-reference invoice/payment/bank checks. Advanced requirements listed below remain open.
 
 ## Prioritised backlog
 
 | Priority | Item | Acceptance | Status |
 |---|---|---|---|
 | P0 | Start PostgreSQL 16 and apply all schema files | clean DDL pass, catalog assertions | passed on main and fresh documented Compose setup |
-| P0 | DB integration tests for constraints, ledger, reservation, operational/payment reconciliation and warehouse loader | actual PostgreSQL pass output | 29 passed on main; v1.1.0 has 28; clean-volume CI for schema 008 pending |
+| P0 | DB integration tests for constraints, ledger, reservation, operational/payment reconciliation and warehouse loader | actual PostgreSQL pass output | 29 passed on main; v1.1.0 has 28; clean-volume CI verified all eight schemas |
 | P1 | full reconciliation workflow and independent verifier | manifest/control totals and row proof | core repeatable 4-category run verified at 1m; exact-reference payment/bank check verified; full settlement matching, tolerances and complete financial controls remain open |
 | P1 | full incident injection and safe remediation workflow | before/after, rollback, audit regression | incomplete |
 | P1 | temporal cutoff and late-arrival tests | prove future knowledge excluded | contract-as-of regression passes; full snapshot reporting pending |

@@ -15,7 +15,7 @@ Evidence and limitations: [test report](docs/TEST_REPORT.md), [warehouse run rec
 
 ## Post-release main branch
 
-After v1.1.0, `main` adds exact-reference invoice/payment/bank reconciliation under REPEATABLE READ. Its PostgreSQL regression covers confirmed, candidate and unresolved evidence, currency-safe overpayment checks, the isolation requirement and idempotent run references. The current backend suite passes **29 tests**; fresh-volume CI for schema 008 is pending. See [reconciliation design](docs/RECONCILIATION_ENGINE.md) and [test evidence](docs/reconciliation/postgres16_arm64_payment_bank_test.json).
+After v1.1.0, `main` adds exact-reference invoice/payment/bank reconciliation under REPEATABLE READ. Its PostgreSQL regression covers confirmed, candidate and unresolved evidence, currency-safe overpayment checks, the isolation requirement and idempotent run references. The current backend suite passes **29 tests**, and clean-volume CI verified schema 008 plus frontend and Playwright checks. See [reconciliation design](docs/RECONCILIATION_ENGINE.md) and [test evidence](docs/reconciliation/postgres16_arm64_payment_bank_test.json).
 
 ![Live PostgreSQL-backed operations dashboard](docs/screenshots/dashboard.png)
 

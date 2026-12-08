@@ -3,7 +3,7 @@
 | Claim | Classification | Evidence | Verification status |
 |---|---|---|---|
 | Project is an isolated Git checkout; unrelated repositories were not modified | CODE-VERIFIED | public repository and local checkout | V1 tag and Phase 2 work remain scoped to this project |
-| Eight ordered PostgreSQL schema bootstrap scripts execute | TEST-VERIFIED | `sql/schema/001`–`008`; live PostgreSQL and fresh-volume CI | PostgreSQL 16.15 ARM64 applied 008 locally and its integration test passed; fresh-volume CI verification for 008 is pending |
+| Eight ordered PostgreSQL schema bootstrap scripts execute | TEST-VERIFIED | `sql/schema/001`–`008`; live PostgreSQL and fresh-volume CI run `47965148579` | PostgreSQL 16.15 ARM64 applied all eight locally; clean-volume GitHub Actions initialized all eight and the 29-test suite passed |
 | Seed and linked operational data load | TEST-VERIFIED | `sql/seed/seed.sql`, generator and loader | fresh 50k smoke and main 1m load; main has 1,000,002 trades total |
 | Stable release milestones preserve 15 verified core incidents and add temporal, reconciliation and warehouse regressions | TEST-VERIFIED | backend incident/integration tests; SQL diagnostics and runbook | V1.0 tag: 25 passing tests; v1.1.0: 28; current main: 29 tests including exact-reference payment/bank reconciliation |
 | API serves database-derived operations and trade data | TEST-VERIFIED | `backend/app/main.py`, API tests | live PostgreSQL suite passed |
@@ -18,6 +18,7 @@
 | Progressive selective index benchmark | TEST-VERIFIED | benchmark script, docs, raw JSON | 50k, 100k, 1m; 7 repetitions per condition; equivalent rows; index restored; cache uncontrolled |
 | CI includes real PostgreSQL plus UI E2E | TEST-VERIFIED | `.github/workflows/ci.yml` | V1 and Phase 2 main commits pass full GitHub Actions workflow |
 | Schema 007 fresh-volume bootstrap and full CI | TEST-VERIFIED | GitHub Actions run `47961292435`, commit `dc658bec5629a9128a14be32c12a9630afe3a1e1` | PostgreSQL service initialized all seven schema files, loaded fixtures and 50k tier; backend and UI unit/build/E2E checks passed |
+| Schema 008 and post-release full CI | TEST-VERIFIED | GitHub Actions run `47965148579`, commit `d5085b6b25e2ce730985186ff69aab7b72358a22` | Fresh PostgreSQL initialized schema 001–008, loaded the 50k tier; 29 backend tests, frontend unit/build and Playwright E2E passed |
 | Stable v1.1.0 release integrity | TEST-VERIFIED | [GitHub release v1.1.0](https://github.com/fengzhe-li/commodity-trading-operations-platform/releases/tag/v1.1.0), annotated tag, CI run `47964041317` | Public release targets `0e40360bed4cf0e5faffe52b481a92325d809c8a`; v1.0.0 still targets `455fe2a50627ea712e48fbbdec07542fa6bdc919`; tagged README and warehouse evidence returned HTTP 200 |
 | SQL Server ARM64 runtime compatibility assessment | CODE-VERIFIED | `docs/SQL_SERVER_COMPATIBILITY.md`, Microsoft SQL Server Linux support references | No local SQL Server was started; Microsoft supports Linux container images only on x86-64 Intel/AMD and does not support emulation; T-SQL remains unexecuted |
 | Prior project source audit | CODE-VERIFIED | `docs/PRIOR_PROJECT_SQL_AUDIT.md` with repository SHAs and paths | focused main plus selected historical paths/branches/tag inspected; prior tests not executed and full all-commit/all-branch audit remains incomplete |

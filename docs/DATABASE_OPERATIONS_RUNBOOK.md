@@ -12,7 +12,7 @@
    sha256sum /tmp/commodity_restore_drill.dump
    ```
    The source/restored trade, delivery and invoice counts, contract quantity total and ordered trade reference/status hash matched. Evidence: `docs/backup_recovery/postgres16_arm64_50k_drill.json`.
-6. The eight ordered schema files are the current bootstrap sequence; v1.1.0 clean-volume CI verified 001–007, and 008 was applied and integration-tested on live PostgreSQL 16.15. Fresh-volume CI for 008 is pending. A versioned upgrade/downgrade migration history is not implemented. Never execute an unreviewed production remediation from this demo.
+6. The eight ordered schema files are the current bootstrap sequence; clean-volume CI run `47965148579` verified 001–008 and the 29-test suite. A versioned upgrade/downgrade migration history is not implemented. Never execute an unreviewed production remediation from this demo.
 7. Failed report refresh should keep previous successful report and mark job failed; no refresh procedure/recovery task is currently implemented.
 
 PITR/WAL archiving, `pg_stat_statements`, pooling, connection exhaustion and migration rollback have not been configured or verified. Repeat the dump/restore procedure with a durable backup destination before any non-demo use.
