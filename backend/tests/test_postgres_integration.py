@@ -1,5 +1,6 @@
 """Real PostgreSQL invariants; set TEST_DATABASE_URL to a disposable loaded database."""
-import os,uuid
+import os,uuid,threading
+from concurrent.futures import ThreadPoolExecutor
 import psycopg
 import pytest
 pytestmark=pytest.mark.skipif(not os.getenv('TEST_DATABASE_URL'),reason='requires real disposable PostgreSQL')
@@ -69,6 +70,43 @@ def test_market_price_asof_excludes_late_recorded_quote(conn):
     later=conn.execute("select * from temporal.market_price_as_of(%s,'USD','2026-06-15','2026-07-02')",(product,)).fetchone()
     assert old[4]==50 and old[6]=='vendor-a-'+token
     assert later[4]==52 and later[6]=='vendor-b-'+token
+
+def test_write_skew_reproduced_at_repeatable_read_and_prevented_at_serializable(conn):
+    token=uuid.uuid4().hex[:12]
+    table=f'support.write_skew_probe_{token}'
+    conn.execute(f'create table {table}(id int primary key, active boolean not null)')
+    conn.execute(f'insert into {table} values (1,true),(2,true)')
+    conn.commit()
+    url=os.environ['TEST_DATABASE_URL'].replace('postgresql+psycopg://','postgresql://',1)
+
+    def schedule(isolation):
+        barrier=threading.Barrier(2)
+        def worker(row_id):
+            with psycopg.connect(url) as c:
+                try:
+                    c.execute(f'begin isolation level {isolation}')
+                    assert c.execute(f'select count(*) from {table} where active').fetchone()[0]==2
+                    barrier.wait(timeout=10)
+                    c.execute(f'update {table} set active=false where id=%s',(row_id,))
+                    c.commit()
+                    return 'committed'
+                except psycopg.errors.SerializationFailure:
+                    c.rollback()
+                    return '40001'
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            return list(pool.map(worker,(1,2)))
+
+    try:
+        assert schedule('repeatable read')==['committed','committed']
+        assert conn.execute(f'select count(*) from {table} where active').fetchone()[0]==0
+        conn.execute(f'update {table} set active=true')
+        conn.commit()
+        results=schedule('serializable')
+        assert results.count('committed')==1 and results.count('40001')==1
+        assert conn.execute(f'select count(*) from {table} where active').fetchone()[0]==1
+    finally:
+        conn.execute(f'drop table if exists {table}')
+        conn.commit()
 
 def test_rejects_invalid_trade_quantity(conn):
     contract=conn.execute("select id from trading.contracts order by id limit 1").fetchone()

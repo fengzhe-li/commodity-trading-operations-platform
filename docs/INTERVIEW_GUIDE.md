@@ -25,6 +25,8 @@ A fixed parameterized detail query joins trade, contract, product and counterpar
 
 **Spoken summary:** “I built a synthetic physical-commodity support platform around PostgreSQL. SQL owns the diagnostics, reconciliation and incremental warehouse transformation. I verified 15 core operational incidents, temporal cutoffs and immutable historical report capture, ledger posting/reversal, transaction rollback and a concurrent inventory race against real PostgreSQL. I loaded 1,000,002 trades through a 20-batch incremental pipeline and independently reconciled its row, quantity and value controls. I’m also clear about the append-only source assumption and the production controls that remain unfinished.”
 
+For transaction isolation, I reproduced write skew with two independent connections: each saw two active rows and updated a different row, so both committed under REPEATABLE READ and violated the aggregate invariant. Repeating the same synchronized schedule under SERIALIZABLE caused one transaction to abort with SQLSTATE 40001, leaving one active row. This is evidence for that specific schedule; application retry/backoff still needs implementation.
+
 Key vocabulary: fan-out join (连接扇出), pre-aggregation (预聚合), idempotency key (幂等键), anti-join (反连接), row lock (行级锁), serialization failure (序列化失败), compensating entry (补偿分录), bitemporal (双时态), control total (控制总额).
 
 ## Late-recorded contract correction / point-in-time leakage

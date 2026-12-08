@@ -12,7 +12,7 @@
    sha256sum /tmp/commodity_restore_drill.dump
    ```
    The source/restored trade, delivery and invoice counts, contract quantity total and ordered trade reference/status hash matched. Evidence: `docs/backup_recovery/postgres16_arm64_50k_drill.json`.
-6. The eleven ordered schema files are the current bootstrap sequence. CI run `47967302977` verified a clean bootstrap of 001–010, the 31-test backend suite, frontend tests/build and Playwright E2E. Schema 011 and its market price cutoff test pass locally and await CI. A versioned upgrade/downgrade migration history is not implemented. Never execute an unreviewed production remediation from this demo.
+6. The eleven ordered schema files are the current bootstrap sequence. CI run `47967891916` verified a clean bootstrap of 001–011, 32 backend tests, frontend tests/build and Playwright E2E. The local suite now adds a write-skew/40001 isolation experiment and passes 33 tests; that regression is in the next CI run. A versioned upgrade/downgrade migration history is not implemented. Never execute an unreviewed production remediation from this demo.
 7. Failed report refresh should keep previous successful report and mark job failed; no refresh procedure/recovery task is currently implemented.
 
 PITR/WAL archiving, `pg_stat_statements`, pooling, connection exhaustion and migration rollback have not been configured or verified. Repeat the dump/restore procedure with a durable backup destination before any non-demo use.
