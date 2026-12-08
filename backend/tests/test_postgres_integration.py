@@ -39,6 +39,12 @@ def test_ledger_rejects_unbalanced_draft_and_posts_balanced(conn):
         conn.execute("insert into ledger.journal_postings(entry_id,account_id,currency,credit,functional_credit) values (%s,%s,'USD',10,10)",(good,b))
         conn.execute('select ledger.post_entry(%s)',(good,))
         assert conn.execute('select status from ledger.journal_entries where entry_id=%s',(good,)).fetchone()[0]=='POSTED'
+        reversal=conn.execute('select ledger.reverse_entry(%s,%s,current_date)',(good,'reversal-'+token)).fetchone()[0]
+        assert conn.execute('select status,reversal_of from ledger.journal_entries where entry_id=%s',(reversal,)).fetchone()==('POSTED',good)
+        reversed_postings=conn.execute('select account_id,debit,credit,functional_debit,functional_credit from ledger.journal_postings where entry_id=%s order by account_id',(reversal,)).fetchall()
+        assert reversed_postings==[(a,0,10,0,10),(b,10,0,10,0)]
+        with pytest.raises(psycopg.errors.UniqueViolation):
+            with conn.transaction(): conn.execute('select ledger.reverse_entry(%s,%s,current_date)',(good,'duplicate-reversal-'+token))
         with pytest.raises(psycopg.errors.RaiseException):
             with conn.transaction(): conn.execute("update ledger.journal_entries set source_id='tampered' where entry_id=%s",(good,))
 
@@ -50,7 +56,10 @@ def test_duplicate_integration_key_is_rejected(conn):
             with conn.transaction(): conn.execute("insert into raw.integration_events(source,event_key,event_type,occurred_at,payload) values ('test',%s,'test',now(),'{}')",(key,))
 
 def test_temporal_as_of_excludes_late_known_contract_correction(conn):
-    contract_id=conn.execute('select id from trading.contracts order by id limit 1').fetchone()[0]
+    contract_id=conn.execute("""insert into trading.contracts
+        (contract_no,counterparty_id,product_id,side,quantity,unit,unit_price,currency,valid_from,valid_to)
+        values (%s,1,1,'PURCHASE',1000,'BBL',100,'USD','2026-01-01','2026-12-31') returning id""",
+        ('TEMPORAL-'+uuid.uuid4().hex,)).fetchone()[0]
     with conn.transaction():
         conn.execute("""insert into temporal.contract_versions
             (contract_id,effective_from,effective_to,recorded_from,recorded_to,quantity,unit_price,currency,source_event)

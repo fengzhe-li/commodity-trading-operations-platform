@@ -23,7 +23,7 @@ Workflow: report → triage severity/priority and impacted processes → preserv
 | INC-017 | Wrong SCD version selected | current flag/effective range checks | resolve exact business date and preserve prior version | design only |
 | INC-018 | Late-arriving warehouse record | watermark and source-time gap | replay from prior watermark idempotently | watermark table only |
 | INC-019 | Duplicate incremental ETL | duplicate fact business key | unique fact key + source reconciliation | not implemented |
-| INC-020 | Unbalanced ledger entry | `ledger.assert_balanced` | reject posting; correct via new draft/reversal | function source; DB unverified |
+| INC-020 | Unbalanced ledger entry | `ledger.assert_balanced` | reject posting; correct with compensating reversal | PostgreSQL test verifies rejection, balanced reversal and duplicate-reversal constraint |
 | INC-021 | Ambiguous settlement match | multiple candidate bank/payment rows | mark UNRESOLVED, request owner review | match schema only |
 | INC-022 | Write skew | two independent rows satisfy stale aggregate | SERIALIZABLE and retry 40001 or lock invariant row | not experimentally reproduced |
 | INC-023 | Deadlock | `pg_locks` / blocked query report | preserve SQLSTATE 40P01; retry only idempotent unit; normalize lock order | monitoring SQL only |
@@ -35,4 +35,4 @@ Workflow: report → triage severity/priority and impacted processes → preserv
 | INC-029 | Failed schema migration | migration error state and catalog diff | stop writes, restore backup/forward fix; rollback unverified | migration process not implemented |
 | INC-030 | Backup/restore verification failure | counts/control totals/hash mismatch | quarantine restore and repeat from known backup | drill not run |
 
-The release baseline covers INC-001–015. Phase 2 adds a PostgreSQL regression for INC-016. Core scenarios INC-001–015 each have an executable PostgreSQL assertion in `backend/tests/test_incident_verification.py` and passed in the 25-test suite. Some tests verify diagnostic evidence rather than a remediation action; all data-changing remediation remains operator-controlled and the API has no write route. INC-017–030 are roadmap catalogue entries and are not claimed reproduced or verified.
+The release baseline covers INC-001–015. Phase 2 adds a PostgreSQL regression for INC-016. Core scenarios INC-001–015 each have an executable PostgreSQL assertion in `backend/tests/test_incident_verification.py` and passed in the 25-test suite. Some tests verify diagnostic evidence rather than a remediation action; all data-changing remediation remains operator-controlled and the API has no write route. INC-017–019 and INC-021–030 are roadmap catalogue entries; INC-020 is covered by the ledger integration test and are not claimed reproduced or verified.
