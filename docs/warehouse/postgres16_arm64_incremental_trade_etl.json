@@ -14,10 +14,10 @@
     "source_contract": "Append-only source rows; late inserts are captured regardless of booked_at"
   },
   "stages": [
-    {"tier": "10k", "requested_rows": 10000, "loaded_rows": 10000, "batch_size": 10000, "database_batch_count": 1, "database_transaction_seconds": 0.16},
-    {"tier": "100k cumulative", "requested_rows": 90000, "loaded_rows": 90000, "batch_size": 10000, "database_batch_count": 9, "database_transaction_seconds": 1.573},
-    {"tier": "1m cumulative", "requested_rows": 900000, "loaded_rows": 900000, "batch_size": 100000, "database_batch_count": 9, "database_transaction_seconds": 14.536},
-    {"tier": "completion", "requested_rows": 10000, "loaded_rows": 2, "batch_size": 10000, "database_batch_count": 1, "database_transaction_seconds": 0.023}
+    {"tier": "10k", "requested_rows": 10000, "loaded_rows": 10000, "batch_size": 10000, "database_batch_count": 1, "database_transaction_seconds": 0.160799},
+    {"tier": "100k cumulative", "requested_rows": 90000, "loaded_rows": 90000, "batch_size": 10000, "database_batch_count": 9, "database_transaction_seconds": 1.559732},
+    {"tier": "1m cumulative", "requested_rows": 900000, "loaded_rows": 900000, "batch_size": 100000, "database_batch_count": 9, "database_transaction_seconds": 14.536419},
+    {"tier": "completion", "requested_rows": 10000, "loaded_rows": 2, "batch_size": 10000, "database_batch_count": 1, "database_transaction_seconds": 0.012918}
   ],
   "aggregate": {
     "source_trade_rows": 1000002,
@@ -28,7 +28,8 @@
     "fact_trade_value": "429053785170.05",
     "completed_batches": 20,
     "loaded_rows": 1000002,
-    "sum_of_database_transaction_seconds": 16.292,
+    "sum_of_database_transaction_seconds": 16.269868,
+    "transaction_time_calculation": "SUM(completed_at - started_at) over 20 COMPLETE rows in warehouse.etl_batch_runs",
     "database_size_bytes_after_load": 1613102103,
     "final_fact_trade_id": 1266062
   },
@@ -50,7 +51,8 @@
     "source_target_counts_match": true,
     "source_target_quantities_match": true,
     "source_target_values_match": true,
-    "postgresql_integration_test": "test_incremental_trade_warehouse_batch_is_atomic_and_watermarked passed; full backend suite 28 passed"
+    "postgresql_integration_test": "test_incremental_trade_warehouse_batch_is_atomic_and_watermarked passed; full backend suite 28 passed",
+    "recalculation_note": "The previous 16.292-second figure double-counted an approximately 0.022-second stage estimate; the exact persisted transaction-duration sum is 16.269868 seconds."
   },
   "limitations": [
     "Append-only source assumption: updates to already-watermarked trades require a change feed or explicit replay mechanism.",

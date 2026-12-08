@@ -2,6 +2,17 @@
 
 A SQL-first, synthetic engineering platform for physical commodity lifecycle support. PostgreSQL 16 is the transactional source of truth. The project includes normalized operational schemas, integrity controls, reconciliation and incident diagnostics, deterministic data generation, a read-only FastAPI service, and a React operations console. It is a learning/demo system, not an ETRM, accounting product, or validated risk model.
 
+## Verified results — v1.1.0
+
+- **15 domain schemas** (plus PostgreSQL's `public` compatibility schema) support trading, logistics, inventory, finance, ledger, temporal, reconciliation and reporting.
+- **15 core operational incidents** have PostgreSQL-backed regression checks.
+- **1,000,002 synthetic trades** were loaded and reconciled.
+- The incremental warehouse ETL completed **20 atomic batches**. Recorded database transaction durations sum to **16.269868 seconds** (**16.270 seconds rounded to milliseconds**). This corrects an earlier 16.292-second estimate after re-summing the persisted batch manifests.
+- Independent source and fact controls matched exactly: **1,000,002 rows**, quantity **5,050,818,414.153**, and per-trade cent-rounded value **429,053,785,170.05**.
+- **28 backend tests passed** against PostgreSQL 16.15. CI also passed frontend unit tests, production build and Playwright E2E.
+
+Evidence and limitations: [test report](docs/TEST_REPORT.md), [warehouse run record](docs/warehouse/postgres16_arm64_incremental_trade_etl.json), [evidence register](docs/EVIDENCE_REGISTER.md). SQL Server execution remains unverified on this ARM64 host.
+
 ![Live PostgreSQL-backed operations dashboard](docs/screenshots/dashboard.png)
 
 ## Architecture

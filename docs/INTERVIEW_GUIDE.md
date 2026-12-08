@@ -1,6 +1,6 @@
-# Interview Guide — Evidence-backed V1.0
+# Interview Guide — Evidence-backed V1.1.0
 
-Present this as a personal synthetic project, not commercial trading employment. PostgreSQL 16.15 ran on ARM64 Docker; 25 tests passed, 0 failed/skipped. All SQL diagnostics and incident scripts passed. One million generated synthetic trade rows were loaded and independently compared; the 50k clean-volume smoke also passed the full 25-test suite.
+Present this as a personal synthetic project, not commercial trading employment. PostgreSQL 16.15 ran on ARM64 Docker. The current suite passed 28 tests, 0 failed/skipped; CI also passed frontend unit tests, production build and Playwright E2E. Fifteen core operational incidents have PostgreSQL-backed checks. The database contains 1,000,002 synthetic trades. The incremental warehouse loaded them in 20 atomic batches; stored transaction durations sum to 16.269868 seconds, and independent source/fact row, quantity and cent-rounded value controls match exactly. See `docs/warehouse/postgres16_arm64_incremental_trade_etl.json` for assumptions and resource samples.
 
 ## Inventory aggregation fan-out
 **Situation:** receipt and issue movements for one location/product multiplied each other in a raw join. **Task:** explain an overstated position. **Actions:** run the incorrect join; preaggregate each movement type; compare totals; preserve the test. **Result:** `test_inc_002_fanout_join_is_wrong_and_preaggregation_is_right` confirms naive totals exceed corrected values. **Evidence:** `sql/diagnostics/002_incident_library.sql`, `backend/tests/test_incident_verification.py`. Explanation: the join forms pairwise combinations before SUM; DISTINCT cannot undo multiplied arithmetic.
@@ -23,9 +23,31 @@ A check failure occurs after an attempted status update; nested transaction roll
 ## API/database agreement
 A fixed parameterized detail query joins trade, contract, product and counterparty; an integration assertion compares API values to PostgreSQL. Playwright verifies live metrics and trade lookup. Evidence: `backend/app/main.py`, `backend/tests/test_api.py`, `frontend/e2e/dashboard.spec.ts`, `docs/screenshots/dashboard.png`. No arbitrary SQL route exists.
 
-**Spoken summary:** “I built a synthetic physical-commodity support platform around PostgreSQL. SQL owns the diagnostics and reconciliation. I verified duplicate booking messages, delivery gaps, missing invoices, settlements, batch failure, rollback and a concurrent inventory race against real PostgreSQL. The 1,000,000-row data set and test results are reproducible, and I’m clear about the still-unfinished production controls.”
+**Spoken summary:** “I built a synthetic physical-commodity support platform around PostgreSQL. SQL owns the diagnostics, reconciliation and incremental warehouse transformation. I verified 15 core operational incidents, temporal cutoffs, ledger posting/reversal, transaction rollback and a concurrent inventory race against real PostgreSQL. I loaded 1,000,002 trades through a 20-batch incremental pipeline and independently reconciled its row, quantity and value controls. I’m also clear about the append-only source assumption and the production controls that remain unfinished.”
 
 Key vocabulary: fan-out join (连接扇出), pre-aggregation (预聚合), idempotency key (幂等键), anti-join (反连接), row lock (行级锁), serialization failure (序列化失败), compensating entry (补偿分录), bitemporal (双时态), control total (控制总额).
 
 ## Late-recorded contract correction / point-in-time leakage
 A contract correction may be effective in the past but only recorded later. The as-of function filters both the effective interval and the system-recorded interval; the test reads the original at an earlier knowledge cutoff and the correction at a later one, then checks the exclusion constraint blocks overlapping history. This prevents hindsight from leaking into historical outputs. Evidence: `temporal.contract_terms_as_of`, `backend/tests/test_postgres_integration.py`, `docs/TEMPORAL_DATABASE_DESIGN.md`. Historical report snapshot execution and complete bitemporal coverage remain follow-up work.
+
+## Interview explanations
+
+### SQL troubleshooting
+
+“I establish the exact scope and database snapshot first. I compare source keys and row counts, then check joins for fan-out, NULL handling, filters, timezone boundaries and numeric precision. I use anti-joins for missing records and aggregate one-to-many inputs before joining. I preserve the failing query and fixture, inspect `EXPLAIN (ANALYZE, BUFFERS)` only on a safe read or rollback, and verify the corrected output against an independent source calculation. For production support I would capture the query, bind values, duration, SQLSTATE and affected business references before making a change.”
+
+### Financial rounding discrepancy
+
+“The warehouse control initially disagreed because the source summed full-precision `quantity × unit_price`, while the fact stored trade values to two decimal places. Those calculations differ when individual trade values have fractions of a cent. I made the rounding policy explicit: round each trade to cents first, then sum the rounded trade values. The independent source and target totals then matched at 429,053,785,170.05. I would confirm whether the business rounds per line, invoice or settlement before fixing that rule; this demo performs no FX translation and does not claim accounting-standard compliance.”
+
+### Incremental ETL
+
+“The loader advances on the monotonic trade ID, not the business booking timestamp, so a late-arriving trade with an old `booked_at` is still picked up. PostgreSQL selects a bounded batch, records its manifest, upserts facts, checks source-to-target counts and totals, and advances the cursor in one transaction. An advisory transaction lock serializes cursor advancement. We replayed a batch and verified fact keys were not duplicated. The source contract is append-only; updates to already-watermarked records need a change feed or explicit replay, which is still open.”
+
+### Transaction safety
+
+“For inventory, two independent connections attempted to reserve seven units from a ten-unit position; the row lock let only one reservation succeed. The other transaction re-read the position after waiting and could not oversubscribe it. The ledger similarly rejects an unbalanced draft before posting and corrects a posted entry with a compensating reversal. For any multi-step workflow I keep the decision and writes in one transaction, validate the invariant after locking, and verify rollback leaves no partial state.”
+
+### Business stakeholder communication
+
+“I explain the business impact and evidence separately: which trades or invoices are affected, the quantity/currency/time window, what is confirmed, what remains ambiguous, and whether settlement or reporting should pause. I do not silently choose between competing matches or rounding policies. I propose a reversible next step, ask the business owner to confirm the rule or tolerance, then report the before/after control totals and regression result in plain language. I keep technical detail available for the data owner without making the business stakeholder infer the operational decision.”
