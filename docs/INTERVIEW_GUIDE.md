@@ -50,7 +50,7 @@ A contract correction may be effective in the past but only recorded later. The 
 
 ### Invoice, payment and bank reconciliation
 
-“The post-release reconciliation is intentionally conservative. A unique external reference plus equal amount and currency is confirmed; a reference-linked amount or currency difference is a candidate, while missing counterparts and same-currency overpayments stay unresolved. I never sum amounts across currencies, and the control total counts evidence rows rather than money. The regression also proves the run requires REPEATABLE READ and that a repeated run reference does not add duplicate evidence. Split/combined payments and fuzzy timing or amount matching are still open.”
+“The post-release reconciliation is intentionally conservative. An exact single-payment reference, amount and currency can be confirmed. Separate partial payments against one invoice can each match a bank line. If several payments share one transfer reference, I show the grouped amount as a candidate for allocation review, even when totals tie, rather than auto-confirming an ambiguous group. Currency conflicts are never added together. The control total counts evidence rows rather than money. The regression proves the run requires REPEATABLE READ and repeated run references do not add duplicate evidence. Fuzzy timing/amount rules and approved group allocation remain open.”
 
 ### Business stakeholder communication
 

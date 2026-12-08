@@ -17,13 +17,14 @@ The full matching engine remains incomplete. Invoice-payment and bank-statement 
 
 ## Exact-reference payment/bank extension
 
-`reconciliation.run_payment_bank_checks(run_ref)` is a separate repeatable-read run added after v1.1.0. It records input counts for invoices, payments and bank-statement lines, then writes:
+`reconciliation.run_payment_bank_checks(run_ref)` is a separate repeatable-read run added after v1.1.0. Schema 009 allows a transfer reference to group multiple payment allocations, while retaining a non-unique index for lookup. The function records input counts for invoices, payments and bank-statement lines, then writes:
 
-- Confirmed payment/bank matches when the unique external reference, amount and currency agree.
+- Confirmed single-payment/bank matches when the external reference, amount and currency agree. One invoice can be settled by multiple payments, each linked to its own bank reference.
 - Candidate rows when the reference links records but amount or currency differs.
+- Candidate rows for a multiple-payment group sharing one bank reference, even when the group total matches, until an allocation owner reviews it. Mixed-currency group amounts are not summed.
 - Candidate payment/invoice rows for currency conflicts; conflicting currencies are excluded from invoice overpayment arithmetic.
 - Unresolved same-currency invoice overpayments, payments without a bank line and bank lines without a payment.
 
-The run's `control_total` is the number of evidence rows, including confirmed/candidate/unresolved categories; it is not a money total. It is idempotent by `run_ref` and rejects execution outside REPEATABLE READ. A PostgreSQL integration test covers one exact match, an amount discrepancy, a cross-currency payment, an overpayment, unmatched records, repeat execution and the isolation requirement.
+The run's `control_total` is the number of evidence rows, including confirmed/candidate/unresolved categories; it is not a money total. It is idempotent by `run_ref` and rejects execution outside REPEATABLE READ. A PostgreSQL integration test covers exact partial-payment matches, a combined group candidate, amount discrepancy, a cross-currency payment, an overpayment, unmatched records, repeat execution and the isolation requirement.
 
-This extension matches one payment to one bank line only through a unique exact reference. It does not implement fuzzy candidates, ambiguous amount/time matching, one-to-many or many-to-one settlement allocation, tolerances, partial-payment approval or source-to-ledger completeness. The existing four-category operational run remains separate; a unified cross-process run is open.
+This extension does not implement fuzzy amount/date candidates, tolerance rules, approved allocation of combined groups, or source-to-ledger completeness. Multi-payment groups are surfaced for review and never automatically confirmed. The existing four-category operational run remains separate; a unified cross-process run is open.

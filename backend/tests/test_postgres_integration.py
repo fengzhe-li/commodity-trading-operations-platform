@@ -163,26 +163,36 @@ def test_invoice_payment_bank_reconciliation_preserves_discrepancies(conn):
     conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
     token=uuid.uuid4().hex
     trade_id=conn.execute("select id from trading.trades where trade_ref='T-1001'").fetchone()[0]
-    cases=[('GOOD','USD',100,'BANK-GOOD'),('DELTA','USD',90,'BANK-DELTA'),
-           ('FX','EUR',110,'BANK-FX'),('OVER','USD',150,'BANK-OVER')]
+    cases=[('GOOD','USD',100,'GOOD',None),('DELTA','USD',90,'DELTA',None),
+           ('FX','EUR',110,'FX',None),('OVER','USD',150,'OVER',None),
+           ('COMBINED_A','USD',40,'COMBINED',None),('COMBINED_B','USD',60,'COMBINED',None),
+           ('MIXED_A','USD',20,'MIXED',None),('MIXED_B','EUR',30,'MIXED',None),
+           ('PARTIAL_A','USD',50,'PARTIAL-A','PARTIAL-INVOICE'),
+           ('PARTIAL_B','USD',50,'PARTIAL-B','PARTIAL-INVOICE')]
     payment_ids={}
-    for suffix,payment_currency,payment_amount,bank_ref in cases:
-        invoice_id=conn.execute("""insert into finance.invoices
-            (invoice_no,trade_id,issued_at,quantity,unit_price,adjustment,currency)
-            values (%s,%s,'2026-12-01T00:00:00Z',10,10,0,'USD') returning id""",
-            (f'ETL-{token}-{suffix}',trade_id)).fetchone()[0]
+    invoice_ids={}
+    for suffix,payment_currency,payment_amount,reference_suffix,invoice_group in cases:
+        if invoice_group and invoice_group in invoice_ids:
+            invoice_id=invoice_ids[invoice_group]
+        else:
+            invoice_id=conn.execute("""insert into finance.invoices
+                (invoice_no,trade_id,issued_at,quantity,unit_price,adjustment,currency)
+                values (%s,%s,'2026-12-01T00:00:00Z',10,10,0,'USD') returning id""",
+                (f'ETL-{token}-{suffix}',trade_id)).fetchone()[0]
+            if invoice_group:
+                invoice_ids[invoice_group]=invoice_id
         payment_id=conn.execute("""insert into finance.payments
             (payment_ref,invoice_id,paid_at,amount,currency,external_reference)
             values (%s,%s,'2026-12-02T00:00:00Z',%s,%s,%s) returning id""",
             (f'PAY-{token}-{suffix}',invoice_id,payment_amount,payment_currency,
-             f'{token}-{suffix}')).fetchone()[0]
+             f'{token}-{reference_suffix}')).fetchone()[0]
         payment_ids[suffix]=payment_id
-        if suffix in ('GOOD','DELTA'):
-            statement_amount=100 if suffix=='GOOD' else 91
+        if suffix in ('GOOD','DELTA','COMBINED_A','MIXED_A','PARTIAL_A','PARTIAL_B'):
+            statement_amount={'GOOD':100,'DELTA':91,'COMBINED_A':100,'MIXED_A':50,'PARTIAL_A':50,'PARTIAL_B':50}[suffix]
             conn.execute("""insert into finance.bank_statements
                 (bank_reference,booked_at,amount,currency,description)
                 values (%s,'2026-12-03T00:00:00Z',%s,'USD',%s)""",
-                (f'{token}-{suffix}',statement_amount,suffix))
+                (f'{token}-{reference_suffix}',statement_amount,suffix))
     conn.execute("""insert into finance.bank_statements
         (bank_reference,booked_at,amount,currency,description)
         values (%s,'2026-12-03T00:00:00Z',44,'USD','unlinked bank line')""",
@@ -197,12 +207,17 @@ def test_invoice_payment_bank_reconciliation_preserves_discrepancies(conn):
     total_matches=len(matches)
     test_matches=[row for row in matches if any(isinstance(value,str) and token in value
                                                  for value in row[4].values())]
-    assert status=='COMPLETE' and control_total==len(matches) and len(test_matches)==7
+    assert status=='COMPLETE' and control_total==len(matches) and len(test_matches)==12
     assert manifest['isolation']=='repeatable read'
-    assert manifest['confirmed_matches']>=1 and manifest['candidate_matches']>=2
+    assert manifest['confirmed_matches']>=3 and manifest['candidate_matches']>=5
     assert manifest['unresolved_exceptions']>=4
     assert any(row[0]=='PAYMENT_BANK_EXACT_MATCH' and row[1]==str(payment_ids['GOOD']) and row[3]=='CONFIRMED' for row in test_matches)
     assert any(row[0]=='PAYMENT_BANK_REFERENCE_DISCREPANCY' and row[1]==str(payment_ids['DELTA']) and row[3]=='CANDIDATE' and row[4]['amount_delta']==1 for row in test_matches)
+    grouped=next(row for row in test_matches if row[0]=='PAYMENT_BANK_REFERENCE_DISCREPANCY' and row[4].get('payment_count')==2)
+    assert grouped[3]=='CANDIDATE' and grouped[4]['payment_total']==100 and grouped[4]['amount_delta']==0 and grouped[4]['requires_group_allocation_review']
+    mixed=next(row for row in test_matches if row[0]=='PAYMENT_BANK_REFERENCE_DISCREPANCY' and row[4].get('external_reference')==f'{token}-MIXED')
+    assert mixed[3]=='CANDIDATE' and mixed[4]['payment_currency_count']==2 and mixed[4]['payment_total'] is None and mixed[4]['amount_delta'] is None
+    assert sum(row[0]=='PAYMENT_BANK_EXACT_MATCH' and row[1] in {str(payment_ids['PARTIAL_A']),str(payment_ids['PARTIAL_B'])} for row in test_matches)==2
     assert any(row[0]=='PAYMENT_INVOICE_CURRENCY_MISMATCH' and row[1]==str(payment_ids['FX']) for row in test_matches)
     assert any(row[0]=='INVOICE_OVERPAID' and row[4]['same_currency_paid']==150 for row in test_matches)
     assert conn.execute('select reconciliation.run_payment_bank_checks(%s)',(run_ref,)).fetchone()[0]==run_id

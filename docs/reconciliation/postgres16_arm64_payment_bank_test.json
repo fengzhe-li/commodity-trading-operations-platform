@@ -6,13 +6,16 @@
   "test": "backend/tests/test_postgres_integration.py::test_invoice_payment_bank_reconciliation_preserves_discrepancies",
   "result": "passed",
   "test_fixture_evidence_rows": {
-    "confirmed": 1,
-    "candidate": 2,
+    "confirmed": 3,
+    "candidate": 5,
     "unresolved": 4,
-    "total": 7
+    "total": 12
   },
   "verified_cases": [
-    "exact external reference, amount and currency is confirmed",
+    "exact single-payment external reference, amount and currency is confirmed",
+    "two partial payments against one invoice match separately to their two bank lines",
+    "two payments sharing one external reference and one bank line are grouped as a candidate even when the aggregate amount matches; allocation review is required",
+    "mixed-currency payment groups are not summed into one amount",
     "same reference with amount delta remains a candidate and records the delta",
     "payment/invoice currency mismatch is a candidate",
     "currency-mismatched payments are excluded from same-currency invoice overpayment arithmetic",
@@ -24,8 +27,8 @@
   "control_total_definition": "Total persisted evidence rows for the run, including confirmed, candidate and unresolved rows; not a monetary amount.",
   "transaction_scope": "Test inserts and reconciliation run roll back at fixture teardown.",
   "limitations": [
-    "Exact-reference one-payment to one-bank-line association only.",
-    "No fuzzy amount/date matching, tolerances, split/combined settlements or approval workflow.",
-    "Test-specific seven-row category counts exclude unrelated seeded records present in the database."
+    "No fuzzy amount/date matching or tolerances.",
+    "Combined groups require owner allocation approval before confirmation.",
+    "Test-specific twelve-row category counts exclude unrelated seeded records present in the database."
   ]
 }

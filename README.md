@@ -15,7 +15,7 @@ Evidence and limitations: [test report](docs/TEST_REPORT.md), [warehouse run rec
 
 ## Post-release main branch
 
-After v1.1.0, `main` adds exact-reference invoice/payment/bank reconciliation under REPEATABLE READ. Its PostgreSQL regression covers confirmed, candidate and unresolved evidence, currency-safe overpayment checks, the isolation requirement and idempotent run references. The current backend suite passes **29 tests**, and clean-volume CI verified schema 008 plus frontend and Playwright checks. See [reconciliation design](docs/RECONCILIATION_ENGINE.md) and [test evidence](docs/reconciliation/postgres16_arm64_payment_bank_test.json).
+After v1.1.0, `main` adds invoice/payment/bank reconciliation under REPEATABLE READ. It confirms exact single-payment matches, links partial payments individually, and keeps combined transfer groups as candidates for allocation review. The current backend suite passes **29 tests**; schema 009 clean-volume CI is pending. See [reconciliation design](docs/RECONCILIATION_ENGINE.md) and [test evidence](docs/reconciliation/postgres16_arm64_payment_bank_test.json).
 
 ![Live PostgreSQL-backed operations dashboard](docs/screenshots/dashboard.png)
 
@@ -69,7 +69,7 @@ Generator tiers are 20, 2,000, 10,000, 50,000, 100,000, and 1,000,000 rows. Larg
 - Transaction safety and ledger checks: `sql/incidents/002_transaction_safety.sql`.
 - Bitemporal contract lookup: `SELECT * FROM temporal.contract_terms_as_of(contract_id, business_time, known_at_time)` in `sql/schema/005_temporal_asof_api.sql`.
 - Repeatable operational reconciliation run: `BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT reconciliation.run_core_checks('run-ref', NULL); COMMIT;` in `sql/schema/006_operational_reconciliation_run.sql`.
-- Exact-reference invoice/payment/bank controls: `BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT reconciliation.run_payment_bank_checks('run-ref'); COMMIT;` in `sql/schema/008_invoice_payment_bank_reconciliation.sql`. Amount/currency discrepancies remain candidates for review.
+- Invoice/payment/bank controls: `BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT reconciliation.run_payment_bank_checks('run-ref'); COMMIT;` in schemas 008–009. Exact single-payment pairs can be confirmed; combined transfer groups remain candidates for review.
 - Incremental trade warehouse load: `docker compose exec api python /workspace/backend/app/load_warehouse.py --batch-size 10000 --max-rows 100000` using `warehouse.load_trade_batch` in `sql/schema/007_incremental_trade_warehouse.sql`.
 - Query plan and buffer inspection: `sql/performance/001_plans.sql`.
 
