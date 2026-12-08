@@ -15,7 +15,7 @@ Evidence and limitations: [test report](docs/TEST_REPORT.md), [warehouse run rec
 
 ## Post-release main branch
 
-After v1.1.0, `main` adds invoice/payment/bank reconciliation under REPEATABLE READ. It confirms exact single-payment matches, links partial payments individually, and keeps combined transfer groups as candidates for allocation review. The current backend suite passes **29 tests**; schema 009 clean-volume CI is pending. See [reconciliation design](docs/RECONCILIATION_ENGINE.md) and [test evidence](docs/reconciliation/postgres16_arm64_payment_bank_test.json).
+After v1.1.0, `main` adds invoice/payment/bank reconciliation under REPEATABLE READ. It confirms exact single-payment matches, links partial payments individually, and keeps combined transfer groups as candidates for allocation review. The current backend suite passes **29 tests**; schema 009 clean-volume CI passed on commit `6fa1519` (run `47966238598`). See [reconciliation design](docs/RECONCILIATION_ENGINE.md) and [test evidence](docs/reconciliation/postgres16_arm64_payment_bank_test.json).
 
 ![Live PostgreSQL-backed operations dashboard](docs/screenshots/dashboard.png)
 

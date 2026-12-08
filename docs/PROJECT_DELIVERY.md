@@ -8,14 +8,14 @@
 - D delivery: APIs, dashboard, role verification, CI and SQL Server comparison.
 - E independent review: SQL/financial, temporal, concurrency/recovery, evidence/reproducibility passes.
 
-Current state (2026-12-08): PostgreSQL 16.15 ARM64 runs in Compose; schema scripts 001–009 applied locally, deterministic 1m dataset loaded, 29 backend tests passed, and CI verified schemas 001–008 plus frontend tests/build and browser E2E. Clean-volume CI for 009 is pending. The v1.1.0 tag has 28 backend tests; V1.0 has 25. The warehouse fact loader reconciled 1,000,002 source trades across 20 batches. Post-release main adds partial-payment and combined-group candidate reconciliation. Advanced requirements listed below remain open.
+Current state (2026-12-08): PostgreSQL 16.15 ARM64 runs in Compose; schema scripts 001–009 applied locally, deterministic 1m dataset loaded, 29 backend tests passed, and CI run `47966238598` on `6fa1519` verified clean-volume schemas 001–009, 29 backend tests, frontend tests/build and browser E2E; the local suite now passes 30 tests after adding a support-role permission assertion that will be included in the next CI run. The v1.1.0 tag has 28 backend tests; V1.0 has 25. The warehouse fact loader reconciled 1,000,002 source trades across 20 batches. Post-release main adds partial-payment and combined-group candidate reconciliation. Advanced requirements listed below remain open.
 
 ## Prioritised backlog
 
 | Priority | Item | Acceptance | Status |
 |---|---|---|---|
 | P0 | Start PostgreSQL 16 and apply all schema files | clean DDL pass, catalog assertions | passed on main and fresh documented Compose setup |
-| P0 | DB integration tests for constraints, ledger, reservation, operational/payment reconciliation and warehouse loader | actual PostgreSQL pass output | 29 passed on main; v1.1.0 has 28; clean-volume CI verified eight schemas, ninth locally applied/tested |
+| P0 | DB integration tests for constraints, ledger, reservation, operational/payment reconciliation, support role and warehouse loader | actual PostgreSQL pass output | 30 passed locally; v1.1.0 has 28; clean-volume CI run `47966238598` verified schemas 001–009 and 29 tests; next CI includes role test |
 | P1 | full reconciliation workflow and independent verifier | manifest/control totals and row proof | core repeatable 4-category run verified at 1m; exact single-payment and grouped settlement candidate checks verified; fuzzy matching, tolerances and complete financial controls remain open |
 | P1 | full incident injection and safe remediation workflow | before/after, rollback, audit regression | incomplete |
 | P1 | temporal cutoff and late-arrival tests | prove future knowledge excluded | contract-as-of regression passes; full snapshot reporting pending |

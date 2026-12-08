@@ -19,6 +19,20 @@ def test_schema_objects_and_engine_version(conn):
     assert version>=160000 and version<170000
     assert conn.execute("select count(*) from information_schema.schemata where schema_name in ('trading','inventory','finance','ledger','temporal','warehouse','support')").fetchone()[0]==7
 
+def test_support_readonly_role_can_read_but_cannot_write(conn):
+    """Verify the actual PostgreSQL role boundary, including ledger isolation."""
+    assert conn.execute("select rolcanlogin from pg_roles where rolname='support_readonly'").fetchone()[0] is False
+    assert conn.execute("select has_table_privilege('support_readonly','trading.trades','SELECT')").fetchone()[0]
+    assert not conn.execute("select has_table_privilege('support_readonly','trading.trades','INSERT')").fetchone()[0]
+    assert not conn.execute("select has_table_privilege('support_readonly','finance.invoices','UPDATE')").fetchone()[0]
+    assert not conn.execute("select has_schema_privilege('support_readonly','ledger','USAGE')").fetchone()[0]
+    with conn.transaction():
+        conn.execute('set local role support_readonly')
+        assert conn.execute('select count(*) >= 0 from trading.trades').fetchone()[0]
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            with conn.transaction():
+                conn.execute('update trading.trades set status=status where false')
+
 def test_rejects_invalid_trade_quantity(conn):
     contract=conn.execute("select id from trading.contracts order by id limit 1").fetchone()
     assert contract
