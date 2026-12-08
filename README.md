@@ -53,6 +53,7 @@ Generator tiers are 20, 2,000, 10,000, 50,000, 100,000, and 1,000,000 rows. Larg
 - BI queries include CTEs, joins, conditional aggregates, and window calculations: `sql/bi/001_business_intelligence.sql`.
 - Transaction safety and ledger checks: `sql/incidents/002_transaction_safety.sql`.
 - Bitemporal contract lookup: `SELECT * FROM temporal.contract_terms_as_of(contract_id, business_time, known_at_time)` in `sql/schema/005_temporal_asof_api.sql`.
+- Repeatable operational reconciliation run: `BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT reconciliation.run_core_checks('run-ref', NULL); COMMIT;` in `sql/schema/006_operational_reconciliation_run.sql`.
 - Query plan and buffer inspection: `sql/performance/001_plans.sql`.
 
 For incident symptoms, investigation, recommendations, and verification status, see [docs/INCIDENT_RUNBOOK.md](docs/INCIDENT_RUNBOOK.md). For exact executed evidence and current limitations, see [docs/EVIDENCE_REGISTER.md](docs/EVIDENCE_REGISTER.md) and [docs/LIMITATIONS.md](docs/LIMITATIONS.md).

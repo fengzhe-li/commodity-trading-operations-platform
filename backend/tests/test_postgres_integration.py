@@ -76,3 +76,21 @@ def test_temporal_as_of_excludes_late_known_contract_correction(conn):
                 conn.execute("""insert into temporal.contract_versions
                     (contract_id,effective_from,effective_to,recorded_from,quantity,unit_price,currency,source_event)
                     values (%s,'2026-01-01T00:00:00Z','2026-02-01T00:00:00Z','2026-01-19T00:00:00Z',800,120,'USD','overlapping-version')""",(contract_id,))
+
+def test_reconciliation_run_captures_repeatable_exceptions_and_is_idempotent():
+    c=psycopg.connect(os.environ['TEST_DATABASE_URL'].replace('postgresql+psycopg://','postgresql://',1))
+    try:
+        c.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+        through_trade_id=c.execute("select id from trading.trades where trade_ref='T-1002'").fetchone()[0]
+        run_ref='TEST-RECON-'+uuid.uuid4().hex
+        run_id=c.execute('select reconciliation.run_core_checks(%s,%s)',(run_ref,through_trade_id)).fetchone()[0]
+        status,control_total,manifest=c.execute('select status,control_total,input_manifest from reconciliation.runs where run_id=%s',(run_id,)).fetchone()
+        exceptions=c.execute('select count(*) from reconciliation.matches where run_id=%s',(run_id,)).fetchone()[0]
+        assert status=='COMPLETE' and control_total==exceptions and exceptions>0
+        assert manifest['isolation']=='repeatable read' and manifest['through_trade_id']==through_trade_id
+        assert c.execute("select count(*) from reconciliation.matches where run_id=%s and source_type='TRADE_MISSING_INVOICE' and evidence->>'trade_ref'='T-1002'",(run_id,)).fetchone()[0]==1
+        assert c.execute('select reconciliation.run_core_checks(%s,%s)',(run_ref,through_trade_id)).fetchone()[0]==run_id
+        assert c.execute('select count(*) from reconciliation.matches where run_id=%s',(run_id,)).fetchone()[0]==exceptions
+    finally:
+        c.rollback()
+        c.close()

@@ -1,0 +1,37 @@
+{
+  "database": "PostgreSQL 16.15 on ARM64 Docker",
+  "run_ref": "PHASE2-1M-20261208",
+  "run_id": 5,
+  "isolation": "repeatable read",
+  "trade_rows_in_scope": 1000002,
+  "execution_seconds": 8.505,
+  "status": "COMPLETE",
+  "control_total_exception_rows": 725624,
+  "exception_rows_by_type": {
+    "TRADE_MISSING_INVOICE": 58824,
+    "SHIPMENT_SHORT_DELIVERY": 666797,
+    "DELIVERY_INVENTORY_MISMATCH": 2,
+    "DUPLICATE_BOOKING_EVENT": 1
+  },
+  "source_counts": {
+    "trades": 1000002,
+    "shipments": 1000002,
+    "deliveries": 1000004,
+    "invoices": 941178,
+    "inventory_movements": 1000004
+  },
+  "resources_observed": {
+    "postgres_memory_during_run": "184.9 MiB / 4 GiB limit",
+    "postgres_cpu_sample_during_run": "101.02% (about one core)",
+    "container_block_io_during_run_sample": "1.13 MiB read / 152 MiB written",
+    "postgres_memory_after_run": "153 MiB / 4 GiB limit",
+    "database_size_after_run": "1394 MB"
+  },
+  "notes": [
+    "Exception control total is a row count, not an aggregate monetary balance.",
+    "No financial values across currencies are summed.",
+    "Resource readings are Docker stats samples, not continuous utilization telemetry.",
+    "All records are synthetic."
+  ],
+  "observed_date": "2026-12-08"
+}

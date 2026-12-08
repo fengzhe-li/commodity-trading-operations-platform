@@ -8,14 +8,14 @@
 - D delivery: APIs, dashboard, role verification, CI and SQL Server comparison.
 - E independent review: SQL/financial, temporal, concurrency/recovery, evidence/reproducibility passes.
 
-Current state (2026-12-08): PostgreSQL 16.15 ARM64 runs in Compose; ordered schema scripts 001–005, SQL modules, deterministic 1m dataset, 26-test backend suite, frontend tests/build, and browser E2E have passed. The tagged V1.0 baseline has 25 backend tests. Advanced requirements listed below remain open.
+Current state (2026-12-08): PostgreSQL 16.15 ARM64 runs in Compose; ordered schema scripts 001–006, SQL modules, deterministic 1m dataset, 27-test backend suite, frontend tests/build, and browser E2E have passed. The tagged V1.0 baseline has 25 backend tests; Phase 2 main has 27. Advanced requirements listed below remain open.
 
 ## Prioritised backlog
 
 | Priority | Item | Acceptance | Status |
 |---|---|---|---|
 | P0 | Start PostgreSQL 16 and apply all schema files | clean DDL pass, catalog assertions | passed on main and fresh documented Compose setup |
-| P0 | DB integration tests for constraints, ledger, reservation | actual PostgreSQL pass output | 25 passed at 50k clean smoke and 1m main |
+| P0 | DB integration tests for constraints, ledger, reservation and reconciliation | actual PostgreSQL pass output | 27 passed on main; tagged V1 baseline 25; clean 50k release smoke passed |
 | P1 | persisted full reconciliation batch and independent verifier | manifest/control totals and row proof | schema/queries only |
 | P1 | full incident injection and safe remediation workflow | before/after, rollback, audit regression | incomplete |
 | P1 | temporal cutoff and late-arrival tests | prove future knowledge excluded | contract-as-of regression passes; full snapshot reporting pending |
