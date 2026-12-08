@@ -15,7 +15,7 @@ Evidence and limitations: [test report](docs/TEST_REPORT.md), [warehouse run rec
 
 ## Post-release main branch
 
-After v1.1.0, `main` adds invoice/payment/bank reconciliation under REPEATABLE READ. It confirms exact single-payment matches, links partial payments individually, and keeps combined transfer groups as candidates for allocation review. Schema 010 adds immutable contract report snapshots with business-time and known-at cutoffs. The current local PostgreSQL suite passes **31 tests**; CI run `47966739345` on `3f9f26e` passed 30 tests before the temporal snapshot extension. See [reconciliation design](docs/RECONCILIATION_ENGINE.md), [temporal reporting design](docs/TEMPORAL_DATABASE_DESIGN.md) and [test evidence](docs/reconciliation/postgres16_arm64_payment_bank_test.json).
+After v1.1.0, `main` adds invoice/payment/bank reconciliation under REPEATABLE READ. It confirms exact single-payment matches, links partial payments individually, and keeps combined transfer groups as candidates for allocation review. Schema 010 adds immutable contract report snapshots with business-time and known-at cutoffs. The PostgreSQL suite passes **31 tests**; CI run `47967302977` on `da643a5` clean-bootstrapped schemas 001–010 and passed backend, frontend unit/build and Playwright E2E checks. See [reconciliation design](docs/RECONCILIATION_ENGINE.md), [temporal reporting design](docs/TEMPORAL_DATABASE_DESIGN.md) and [test evidence](docs/reconciliation/postgres16_arm64_payment_bank_test.json).
 
 ![Live PostgreSQL-backed operations dashboard](docs/screenshots/dashboard.png)
 
