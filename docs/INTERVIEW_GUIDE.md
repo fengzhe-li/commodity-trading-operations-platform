@@ -27,6 +27,8 @@ A fixed parameterized detail query joins trade, contract, product and counterpar
 
 For transaction isolation, I reproduced write skew with two independent connections: each saw two active rows and updated a different row, so both committed under REPEATABLE READ and violated the aggregate invariant. Repeating the same synchronized schedule under SERIALIZABLE caused one transaction to abort with SQLSTATE 40001, leaving one active row. This is evidence for that specific schedule; application retry/backoff still needs implementation.
 
+For deadlocks, I synchronized two sessions that locked the same pair of rows in opposite order. PostgreSQL consistently selected a victim with SQLSTATE 40P01 while the other transaction completed. The application does not yet implement safe bounded retries; the whole transaction should only be retried when its operations are idempotent.
+
 Key vocabulary: fan-out join (连接扇出), pre-aggregation (预聚合), idempotency key (幂等键), anti-join (反连接), row lock (行级锁), serialization failure (序列化失败), compensating entry (补偿分录), bitemporal (双时态), control total (控制总额).
 
 ## Late-recorded contract correction / point-in-time leakage

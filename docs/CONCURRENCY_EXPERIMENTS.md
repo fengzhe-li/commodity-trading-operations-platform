@@ -4,4 +4,6 @@ The schema uses a locked `inventory.position_balances` row in `inventory.reserve
 
 An additional two-session schedule now exercises write skew. Both sessions read that two independent rows are active, synchronize at a barrier, and deactivate different rows. At REPEATABLE READ, both transactions commit and the invariant is violated (zero active rows). Re-running from the same initial state at SERIALIZABLE produces one successful commit and one SQLSTATE 40001, leaving one active row. The disposable probe table is dropped even when the assertion fails. This demonstrates the anomaly and database prevention; a production retry policy is still not implemented.
 
-Lost updates, deadlock reproduction, bounded application retry and broader SQLSTATE schedules remain unverified. The passing reservation and write-skew tests cover only these specific schedules.
+Lost updates, bounded application retry and broader SQLSTATE schedules remain unverified. These tests cover only the specific reservation, write-skew and deadlock schedules described here.
+
+An opposite-order row-lock deadlock is also reproduced with two independent connections: each session locks a different row, synchronizes, and requests the other row. Three consecutive PostgreSQL runs produced one SQLSTATE 40P01 victim and one committed transaction. Both probe tables are removed in cleanup. Bounded application retry remains unimplemented; the victim must not be retried unless the full transaction is idempotent.

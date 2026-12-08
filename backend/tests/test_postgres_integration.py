@@ -108,6 +108,36 @@ def test_write_skew_reproduced_at_repeatable_read_and_prevented_at_serializable(
         conn.execute(f'drop table if exists {table}')
         conn.commit()
 
+def test_deadlock_detected_across_opposite_row_lock_order(conn):
+    token=uuid.uuid4().hex[:12]
+    table=f'support.deadlock_probe_{token}'
+    conn.execute(f'create table {table}(id int primary key, value int not null)')
+    conn.execute(f'insert into {table} values (1,0),(2,0)')
+    conn.commit()
+    url=os.environ['TEST_DATABASE_URL'].replace('postgresql+psycopg://','postgresql://',1)
+    barrier=threading.Barrier(2)
+
+    def worker(first,second):
+        with psycopg.connect(url) as c:
+            try:
+                c.execute('begin')
+                c.execute(f'select id from {table} where id=%s for update',(first,))
+                barrier.wait(timeout=10)
+                c.execute(f'select id from {table} where id=%s for update',(second,))
+                c.commit()
+                return 'committed'
+            except psycopg.errors.DeadlockDetected:
+                c.rollback()
+                return '40P01'
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results=list(pool.map(lambda pair: worker(*pair),((1,2),(2,1))))
+        assert results.count('committed')==1 and results.count('40P01')==1
+    finally:
+        conn.execute(f'drop table if exists {table}')
+        conn.commit()
+
 def test_rejects_invalid_trade_quantity(conn):
     contract=conn.execute("select id from trading.contracts order by id limit 1").fetchone()
     assert contract
