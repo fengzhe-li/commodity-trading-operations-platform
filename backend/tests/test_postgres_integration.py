@@ -102,6 +102,8 @@ def test_incremental_trade_warehouse_batch_is_atomic_and_watermarked(conn):
     token=uuid.uuid4().hex
     product_id=conn.execute('select id from reference.products order by id limit 1').fetchone()[0]
     counterparty_id=conn.execute('select id from reference.counterparties order by id limit 1').fetchone()[0]
+    original_name=conn.execute('select name from reference.products where id=%s',(product_id,)).fetchone()[0]
+    prior_dimension_count=conn.execute('select count(*) from warehouse.dim_product where product_id=%s',(product_id,)).fetchone()[0]
     conn.execute("""insert into warehouse.etl_watermarks(pipeline_name,watermark,last_trade_id)
         select 'trade_fact',now(),coalesce(max(id),0) from trading.trades
         on conflict(pipeline_name) do update set
@@ -117,6 +119,7 @@ def test_incremental_trade_warehouse_batch_is_atomic_and_watermarked(conn):
             (trade_ref,contract_id,booked_at,source_system,source_key)
             values (%s,%s,'2026-01-15T12:00:00Z','etl-test',%s) returning id""",
             (f'ETL-{token}-{index}',contract_id,f'{token}-{index}')).fetchone()[0])
+    conn.execute('update reference.products set name=%s where id=%s',(original_name+' revised '+token[:8],product_id))
 
     result=conn.execute('select * from warehouse.load_trade_batch(%s)',(2,)).fetchone()
     run_id,loaded,last_id,quantity,value=result
@@ -127,6 +130,13 @@ def test_incremental_trade_warehouse_batch_is_atomic_and_watermarked(conn):
     assert status=='COMPLETE' and rows_read==rows_inserted==loaded
     assert source_qty==target_qty==quantity and source_value==target_value==value
     assert manifest['cursor_before']==cursor_before and min(trade_ids)>cursor_before and manifest['target_rows']==loaded
+    assert conn.execute('select count(*) from warehouse.dim_product where product_id=%s',(product_id,)).fetchone()[0]==prior_dimension_count+1
+    assert conn.execute('select count(*) from warehouse.dim_product where product_id=%s and is_current',(product_id,)).fetchone()[0]==1
+    assert conn.execute('select count(*) from warehouse.dim_product where product_id=%s and not is_current',(product_id,)).fetchone()[0]==prior_dimension_count
+    revised_name=original_name+' revised '+token[:8]
+    assert conn.execute("""select count(*) from warehouse.fact_trade f
+        join warehouse.dim_product d on d.product_key=f.product_key
+        where f.trade_id=any(%s) and d.name=%s and d.is_current""",(trade_ids,revised_name)).fetchone()[0]==2
     assert set(row[0] for row in conn.execute('select trade_id from warehouse.fact_trade where trade_id=any(%s)',(trade_ids,)).fetchall())==set(trade_ids[:2])
     assert conn.execute('select last_trade_id from warehouse.etl_watermarks where pipeline_name=%s',('trade_fact',)).fetchone()[0]==last_id
 
@@ -138,3 +148,6 @@ def test_incremental_trade_warehouse_batch_is_atomic_and_watermarked(conn):
     replay=conn.execute('select * from warehouse.load_trade_batch(%s)',(4,)).fetchone()
     assert replay[1]==4 and replay[2]==next_batch[2]
     assert conn.execute('select count(*) from warehouse.fact_trade where trade_id=any(%s)',(trade_ids,)).fetchone()[0]==4
+    assert conn.execute("""select count(*) from warehouse.fact_trade f
+        join warehouse.dim_product d on d.product_key=f.product_key
+        where f.trade_id=any(%s) and d.name=%s and d.is_current""",(trade_ids,revised_name)).fetchone()[0]==4
